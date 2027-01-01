@@ -25,8 +25,8 @@ async function device(cloud: FakeCloud, name: string) {
     item: <T>(key: string) => items.get(key)?.item as T | undefined,
     times: () => book.line('333').solves.map(({ ms, p, note }) => `${ms}${p}${note ?? ''}`).sort(),
     async keep(...changes: Change[]) { show(changes); await local.storeChanges(changes, Date.now() + one.skew) },
-    async solve(id: string, ms: number, at = ms) { await local.storeChanges(book.write([{ id, s: '333', at, ms, p: '', scr: "R U R'", t: Date.now() + one.skew }])) },
-    async edit(id: string, more: Partial<Solve>) { await local.storeChanges(book.write([{ ...book.get(id)!, ...more, t: Math.max(Date.now() + one.skew, book.changedAt(id) + 1) }])) },
+    async solve(id: string, ms: number, at = ms) { await local.storeChanges(book.write([{ id, s: '333', at, ms, p: '', scr: "R U R'", t: Date.now() + one.skew }]), Date.now() + one.skew) },
+    async edit(id: string, more: Partial<Solve>) { await local.storeChanges(book.write([{ ...book.get(id)!, ...more, t: Math.max(Date.now() + one.skew, book.changedAt(id) + 1) }]), Date.now() + one.skew) },
     sync: () => engine.sync(),
     changed: () => engine.changed(),
     async restart() { await engine.stop(); engine = make() },
@@ -106,6 +106,20 @@ it('copes with a clock that is a year off', async () => {
   expect(a.statuses.at(-1)).toBe('synced')
 })
 
+it('keeps what is added after the clock went an hour ahead and back', async () => {
+  const [a, b] = await devices(2)
+  await a.solve('w', 500); await a.sync()
+  a.skew = 36e5
+  await a.solve('x', 1000); await a.sync()
+  // The clock is right again, and all of them are in the same block.
+  a.skew = 0
+  await a.restart()
+  await a.solve('y', 2000); await a.sync(); await b.sync()
+  await vi.waitFor(() => expect(b.times()).toEqual(['1000', '2000', '500']))
+  await a.reopen()
+  expect(a.times()).toEqual(['1000', '2000', '500'])
+})
+
 const session = (name: string): Change => ({ kind: 'sessions', id: '333:x', item: { id: '333:x', event: '333', name, order: 1 } })
 it('takes the later name of a session, and hears that it is gone', async () => {
   const [a, b] = await devices(2)
@@ -176,7 +190,8 @@ it('brings 50,000 solves to a new device', async () => {
   expect([...cloud.records.values()].filter(({ updatedAt }) => !before.includes(updatedAt))).toHaveLength(1)
 }, 30_000)
 
-it('ends up the same on three devices, whatever they do', async () => {
+// Mistakes here only show now and then, so it runs more than once.
+it.each(Array.from({ length: 20 }, (_, i) => i + 1))('ends up the same on three devices, whatever they do, round %i', async () => {
   const all = await devices(3)
   let n = 0
   for (let round = 0; round < 12; round++) {

@@ -6,8 +6,9 @@ Part of a family with [Snip](https://snip.melkoh.dev), [Snap](https://snap.melko
 
 ## What it does
 
-- **Times every WCA event**, and FTO, with scrambles like the ones in competitions and a picture of each. Hold space or touch anywhere, let go to start. Two hands on a phone or tablet work like a stackmat.
+- **Times every WCA event**, and FTO, with scrambles like the ones in competitions and a picture of each. Hold space or touch anywhere, let go to start. A mouse can do it too, but only if you turn that on. Two hands on a phone or tablet work like a stackmat.
 - **Fits where you cube**: full screen, half a screen, a narrow window beside a video, a small window on top of it, a phone or a tablet, upright or on its side.
+- **Shows what you want**: turn each part of the timer page on or off, for each device on its own.
 - **Training sets**: pick the PLL, OLL or F2L cases you know, and every scramble ends in one of them. Each comes up once before any comes back, or your slowest come up more often. Learn a new one and add it with one tap.
 - **Speed check**: time each algorithm five in a row, and see which cases cost you most in real solves, counted by how often they come up.
 - **Times**: ao5 to ao100, your bests, a graph, how your times spread, and your average for each cross colour. Any average or solve opens to show what is in it.
@@ -28,6 +29,9 @@ Fewest moves and multi-blind have scrambles and a timer, but not their own way o
 | ← → | Other scrambles |
 | E, T, A | What to solve, times, algorithms |
 | H | Show the case, in training |
+| S | Settings |
+| `\` | Only the scramble and the time, and back |
+| Ctrl C | Copy the scramble, or the time or average that is open |
 | / and ? | Search, all shortcuts |
 
 ## Where your solves are kept

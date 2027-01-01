@@ -1,15 +1,19 @@
 /* One solve, or an average and the solves in it. */
 import { useEffect, useRef, useState } from 'react'
 import { mark, remove, setCross, setNote, solveAgain } from '../actions'
+import { copy, copyAverage, copySolve } from '../copy'
 import { caseBy } from '../cube/cases'
 import { Net } from '../cube/Net'
-import { cutFor, rounded, shown, worth } from '../model/averages'
+import { cutFor, leftOut, rounded, shown } from '../model/averages'
 import { CROSS, eventOf } from '../model/events'
 import type { Solve } from '../model/types'
 import { book, close, line, open, set, useSkip } from '../store'
 import { CasePicture, I, Press, Scramble, Seg } from './pieces'
 
 const when = (at: number) => new Date(at).toLocaleString('en', { weekday: 'long', day: 'numeric', month: 'long', ...(new Date(at).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }), hour: 'numeric', minute: '2-digit' })
+
+/** The time itself, which copies when you press it. */
+const Time = ({ text }: { text: string }) => <Press className="bigtime num" aria-label={`${text}, copy`} onClick={() => void copy(text, `${text} copied`)}>{text}<I n="copy" /></Press>
 
 function Note({ solve }: { solve: Solve }) {
   const [text, setText] = useState(solve.note ?? ''), latest = useRef({ solve, text })
@@ -37,7 +41,7 @@ export function SolveSheet({ id }: { id: string }) {
   return (
     <div className="solve">
       <div className="top">
-        <div><div className="bigtime num">{shown(solve)}</div><p className="quiet">{when(solve.at)}</p></div>
+        <div><Time text={shown(solve)} /><p className="quiet">{when(solve.at)}</p></div>
         <Seg label="Penalty" value={solve.p} list={[['', 'OK'], ['+2', '+2'], ['dnf', 'DNF']]} onPick={(p) => mark(p, solve)} />
       </div>
       <div className="tiles">
@@ -51,7 +55,8 @@ export function SolveSheet({ id }: { id: string }) {
       {solve.scr && <div className="mix"><p><Scramble text={solve.scr} /></p><Net event={event} scramble={solve.scr} /></div>}
       <Note solve={solve} key={id} />
       <div className="acts both">
-        {solve.scr && <Press className="soft" onClick={() => solveAgain(solve)}><I n="again" />Solve this again</Press>}
+        {solve.scr && <Press className="soft" onClick={() => solveAgain(solve)}><I n="again" />Solve again</Press>}
+        <Press className="soft" onClick={() => void copySolve(solve)}><I n="copy" />Copy</Press>
         <Press className="soft" onClick={() => { close(); remove(solve) }}><I n="bin" />Delete</Press>
       </div>
     </div>
@@ -60,11 +65,10 @@ export function SolveSheet({ id }: { id: string }) {
 
 export function AverageSheet({ size, end }: { size: number; end: number }) {
   useSkip((s) => s.version)
-  const now = line(), part = now.solves.slice(Math.max(0, end - size + 1), end + 1), cut = cutFor(size)
-  const sorted = [...part].sort((a, b) => worth(a) - worth(b)), out = new Set(cut ? [...sorted.slice(0, cut), ...sorted.slice(-cut)] : [])
+  const now = line(), part = now.solves.slice(Math.max(0, end - size + 1), end + 1), cut = cutFor(size), out = leftOut(part), value = rounded(now.at(size, end))
   return (
     <>
-      <div className="bigtime num">{rounded(now.at(size, end))}</div>
+      <div className="lead-time"><Time text={value} /><Press className="soft" onClick={() => copyAverage(size, end)}><I n="copy" />Copy with scrambles</Press></div>
       <p className="quiet about">{cut ? `The fastest${cut > 1 ? ` ${cut}` : ''} and slowest${cut > 1 ? ` ${cut}` : ''} don’t count, and are in brackets.` : 'The plain mean of three.'}</p>
       <ol className="avglist">{part.map((solve, i) => <li key={solve.id} className={out.has(solve) ? 'cut' : undefined}><Press onClick={() => open({ kind: 'solve', id: solve.id })}><span>{i + 1}</span><b>{out.has(solve) ? `(${shown(solve)})` : shown(solve)}</b><span>{solve.scr}</span></Press></li>)}</ol>
     </>

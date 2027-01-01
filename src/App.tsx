@@ -12,6 +12,7 @@ import { I, Logo, Press, Skip } from './ui/pieces'
 import { Sheets } from './ui/Sheets'
 import { Timer } from './ui/Timer'
 import { Times } from './ui/Times'
+import { flipBare, railParts } from './parts'
 import { claimWindow } from './window'
 
 const PLACES: [Page, string][] = [['timer', 'Timer'], ['times', 'Times'], ['algs', 'Algorithms']]
@@ -48,12 +49,12 @@ function You() {
 }
 
 export function App() {
-  const { w, h, touch } = useShape(), shape = shapeOf(w, h, touch), phase = useClock((c) => c.phase), s = useSkip(), training = fresh(s.training, s)
+  const { w, h, touch } = useShape(), shape = shapeOf(w, h, touch), phase = useClock((c) => c.phase), s = useSkip(), training = fresh(s.training, s), bare = s.bare && s.page === 'timer' && !s.check
   const find = (name?: string) => <Press className={name ? 'find' : 'tool find'} aria-label="Search and commands" onClick={() => set({ bar: '' })}><I n="find" />{name ? <span>{name}</span> : <kbd className="keys-only">/</kbd>}</Press>
   if (!s.ready) return <div className="app" data-shape={shape} />
   return (
     <>
-      <div className="app" data-shape={shape} data-page={s.page} data-phase={phase} data-hands={touch ? s.hands : 'one'} data-slim={w < 430 && !touch} data-big={w >= 1500 && h > 800} data-touch={touch || undefined}>
+      <div className="app" data-shape={shape} data-page={s.page} data-phase={phase} data-hands={touch ? s.hands : 'one'} data-slim={w < 430 && !touch} data-big={w >= 1500 && h > 800} data-touch={touch || undefined} data-bare={bare || undefined} data-rail={railParts(s, shape).length ? undefined : 'none'}>
         <div className="brand">
           <Press className="logo" aria-label="Skip: back to the timer" onClick={() => go('timer')}><Logo /></Press>
           <Press className="what" aria-haspopup="dialog" onClick={() => open({ kind: 'what' })}>{training ? <><span>{training.name}</span><small>{training.ids.length} {training.set}</small></> : <><span>{eventBy(s.event).name}</span><small>{nameOf(s.session, s.sessions)}</small></>}<I n="down" /></Press>
@@ -63,7 +64,8 @@ export function App() {
           {find('Search')}
         </nav>
         <div className="tools">{find()}<You /></div>
-        <main inert={!!s.check}>{s.page === 'timer' ? <Timer shape={`${shape} ${w} ${h}`} /> : s.page === 'times' ? <Times /> : <Algs />}</main>
+        <main inert={!!s.check}>{s.page === 'timer' ? <Timer shape={shape} size={`${w} ${h}`} /> : s.page === 'times' ? <Times /> : <Algs />}</main>
+        {bare && touch && <Press className="tool unbare" aria-label="Bring everything back" onClick={flipBare}><I n="eye" /></Press>}
         {s.check && <Check />}
       </div>
       {s.bar !== null && <Bar />}

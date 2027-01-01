@@ -33,6 +33,8 @@ export function press(time: number) {
       return tick()
     }
     to('holding')
+    // A scramble that was selected to copy it.
+    host().getSelection()?.removeAllRanges()
     if (!inspectAt) face.show('0.00')
     if (!hold) return to('ready')
     holding = setTimeout(() => to('ready'), hold)

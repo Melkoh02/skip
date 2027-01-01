@@ -3,10 +3,11 @@ import { addSession, addToTraining, pickedFor, removeSession, removeSet, renameS
 import { algOf, caseTimes, infoOf, speedOf, STATES } from '../cases'
 import { caseBy, casesOf } from '../cube/cases'
 import { moves, solvesCase } from '../cube/cube'
-import { canStayOnTop, isTouch, stayOnTop } from '../host'
+import { canStayOnTop, host, isTouch, shapeOf, stayOnTop } from '../host'
 import { install, useInstall } from '../install'
 import { CROSS, EVENTS, eventBy, eventOf } from '../model/events'
 import { eventNameOf, type Incoming } from '../model/files'
+import { ALL_PARTS, fits, flipBare, flipPart, PARTS } from '../parts'
 import { back, close, fresh, get, line, nameOf, open, pickOf, sessionsOf, set, useSkip, type Sheet } from '../store'
 import { useAccount } from '../sync/account'
 import { canSignIn } from '../sync/config'
@@ -109,15 +110,20 @@ function Add() {
 const Setting = ({ name, more, children }: { name: string; more?: ReactNode; children: ReactNode }) => <div className="setrow"><span>{name}{more && <small>{more}</small>}</span>{children}</div>
 const Dots = () => <span className="dots">{CROSS.map(({ key, paint }) => <i key={key} style={{ '--c': paint }} />)}</span>
 function Settings() {
-  const o = useSkip((s) => s.options), hands = useSkip((s) => s.hands), touch = isTouch()
+  const o = useSkip((s) => s.options), hands = useSkip((s) => s.hands), hide = useSkip((s) => s.hide), training = useSkip((s) => !!s.training), touch = isTouch(), shape = shapeOf(host().innerWidth, host().innerHeight, touch)
   return (
     <>
       <Setting name="Inspection" more="15 seconds, with calls at 8 and 12"><Seg label="Inspection" value={o.inspect} list={[['off', 'Off'], ['on', 'On'], ['voice', 'With voice']]} onPick={(value) => setOption('inspect', value)} /></Setting>
       <Setting name="Cross colour" more={<>{touch ? 'Tap the colour you started on after each solve' : 'Stop with W Y R O B G, or click the colour after a solve'}<Dots /></>}><Switch label="Cross colour" on={o.cross} onFlip={() => setOption('cross', !o.cross)} /></Setting>
       <Setting name="Start with" more="Both hands works like a stackmat, for a phone or tablet on a table. Only on this device."><Seg label="Start with" value={hands} list={[['one', 'One touch'], ['two', 'Both hands']]} onPick={(value) => set({ hands: value })} /></Setting>
+      <Setting name="Start with the mouse" more="Hold the button on the timer, like a finger"><Switch label="Start with the mouse" on={o.mouse} onFlip={() => setOption('mouse', !o.mouse)} /></Setting>
       <Setting name="Hold for"><Seg label="Hold for" value={o.hold} list={[[0, 'No wait'], [300, '0.3 s'], [550, '0.55 s']]} onPick={(value) => setOption('hold', value)} /></Setting>
       <Setting name="While solving, show"><Seg label="While solving, show" value={o.live} list={[['hundredths', '12.34'], ['seconds', '12'], ['hidden', 'Nothing']]} onPick={(value) => setOption('live', value)} /></Setting>
-      <Setting name="Scramble picture"><Switch label="Scramble picture" on={o.net} onFlip={() => setOption('net', !o.net)} /></Setting>
+      <div className="setrow parts">
+        <span>On the timer page<small>Only on this device.{!touch && <> Press <kbd>\</kbd> to hide everything but the scramble and the time.</>}</small></span>
+        <div role="group" aria-label="On the timer page">{ALL_PARTS.filter((part) => fits(part, shape, training)).map((part) => <Press key={part} aria-pressed={!hide.includes(part)} onClick={() => flipPart(part)}><i><I n="tick" /></i>{PARTS[part]}</Press>)}</div>
+        {touch && <Press className="soft" onClick={flipBare}><I n="eye" />Only the scramble and time</Press>}
+      </div>
       {canStayOnTop && <Setting name="Keep on top" more="A small timer window that stays over your video"><Press className="soft" onClick={() => void stayOnTop()}><I n="pin" />Open</Press></Setting>}
       <Setting name="Bring in solves" more="From csTimer, or a copy you saved here"><Press className="soft" onClick={pickFile}><I n="file" />Choose a file</Press></Setting>
       <Setting name="Save a copy" more="Everything in one file, or your solves in a file csTimer can open"><Press className="soft" onClick={saveCopy}><I n="save" />Everything</Press><Press className="soft" onClick={saveForCsTimer}>For csTimer</Press></Setting>
@@ -127,7 +133,7 @@ function Settings() {
 
 const KEYS: [string, string[]][] = [
   ['Hold, start, stop', ['Space']], ['Cancel, nothing saved', ['Esc']], ['Search and commands', ['/']], ['OK, +2, DNF', ['1', '2', '3']], ['Delete the last solve', ['⌫']], ['Undo', ['Ctrl', 'Z']],
-  ['Other scrambles', ['←', '→']], ['What to solve', ['E']], ['Times', ['T']], ['Algorithms', ['A']], ['Show the case, in training', ['H']], ['These shortcuts', ['?']],
+  ['Other scrambles', ['←', '→']], ['What to solve', ['E']], ['Copy the scramble, or the time or average that is open', ['Ctrl', 'C']], ['Only the scramble and the time', ['\\']], ['Settings', ['S']], ['Times', ['T']], ['Algorithms', ['A']], ['Show the case, in training', ['H']], ['These shortcuts', ['?']],
 ]
 function Keys() {
   const on = useSkip((s) => s.options.cross)
@@ -153,7 +159,7 @@ function You() {
       <div className="devices"><Skip mood={mood} /><div><p>{words}</p>{more && <p className="quiet">{more}</p>}</div></div>
       {canSignIn && <div className="acts"><Press className={state === 'in' ? 'soft' : 'primary'} onClick={() => open({ kind: 'account' })}>{state === 'in' ? 'Your account' : state === 'none' || state === 'loading' ? 'Sign in' : 'Go on signing in'}</Press></div>}
       <section className="rows">
-        <Press onClick={() => open({ kind: 'settings' })}><I n="gear" /><span>Settings</span></Press>
+        <Press onClick={() => open({ kind: 'settings' })}><I n="gear" /><span>Settings</span><kbd className="keys-only">S</kbd></Press>
         <Press className="keys-only" onClick={() => open({ kind: 'keys' })}><I n="keys" /><span>Shortcuts</span><kbd>?</kbd></Press>
         <Press onClick={pickFile}><I n="file" /><span>Bring in csTimer solves</span></Press>
         {prompt && <Press onClick={() => void install()}><I n="save" /><span>Install Skip<small>Opens like an app, also without internet</small></span></Press>}

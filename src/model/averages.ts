@@ -81,6 +81,18 @@ export class Timeline {
 }
 
 /** What the next solve has to be for a best ao5, in words. */
+/** As text, the way people paste them: the time, then the scramble. */
+export const solveText = (solve: Solve) => [shown(solve), solve.scr.replace(/\n/g, ' ')].filter(Boolean).join('   ') + (solve.note ? `\n${solve.note}` : '')
+/** The solves an average leaves out. */
+export function leftOut(solves: Solve[]) {
+  const cut = cutFor(solves.length), sorted = [...solves].sort((a, b) => worth(a) - worth(b))
+  return new Set(cut ? [...sorted.slice(0, cut), ...sorted.slice(-cut)] : [])
+}
+export function averageText(size: number, value: number | null, solves: Solve[]) {
+  const out = leftOut(solves)
+  return [`${size === 3 ? 'mo3' : `ao${size}`}: ${rounded(value)}`, '', ...solves.map((solve, i) => `${i + 1}. ${out.has(solve) ? `(${shown(solve)})` : shown(solve)}   ${solve.scr.replace(/\n/g, ' ')}`.trimEnd())].join('\n')
+}
+
 export function target(line: Timeline): string {
   const { solves } = line, best = line.best(5)
   if (solves.length < 9 || !best) return ''

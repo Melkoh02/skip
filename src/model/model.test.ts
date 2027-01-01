@@ -1,5 +1,5 @@
 import { expect, it, describe } from 'vitest'
-import { averageOf, clip, rounded, target, Timeline, worth } from './averages'
+import { averageOf, averageText, clip, rounded, solveText, target, Timeline, worth } from './averages'
 import { Book } from './book'
 import { readFile, toCopy, toCsTimer } from './files'
 import type { Change, Solve } from './types'
@@ -17,6 +17,12 @@ describe('times', () => {
     expect(rounded(12345)).toBe('12.35')
     expect(rounded(59999)).toBe('1:00.00')
     expect(rounded(null)).toBe('–')
+  })
+  it('writes them as text to copy', () => {
+    expect(solveText(solve(12345, { scr: "R U\nF2", p: '+2', note: 'oops' }))).toBe('14.34+   R U F2\noops')
+    const five = [10000, 11000, 12000, 13000, 20000].map((ms, i) => solve(ms, { id: String(i), scr: 'R' }))
+    expect(averageText(5, 12000, five)).toBe('ao5: 12.00\n\n1. (10.00)   R\n2. 11.00   R\n3. 12.00   R\n4. 13.00   R\n5. (20.00)   R')
+    expect(averageText(3, 11000, five.slice(0, 3))).toBe('mo3: 11.00\n\n1. 10.00   R\n2. 11.00   R\n3. 12.00   R')
   })
   it('drops the best and worst', () => {
     expect(line(10000, 11000, 12000, 13000, 20000).at(5)).toBe(12000)
