@@ -460,10 +460,14 @@ dialog, .leaving { color: inherit; border: 0; padding: 0; background: #232323; }
 .goes { border-radius: 10px; background: #2e2e2e; }
 .goes > button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 7px 14px; border-radius: 10px; }
 .goes > button > span:not(.num) { flex: 1; line-height: 1.35; }
-.goes label { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 8px 8px 48px; }
-.goes label > span { color: var(--quiet); white-space: nowrap; }
-.goes select { flex: 1; min-height: var(--tap); padding: 0 38px 0 12px; border: 0; border-radius: 8px; background: #1a1a1a; color: var(--ink); font: inherit; font-weight: 550; text-overflow: ellipsis; appearance: none; cursor: pointer; transition: background-color .14s; }
-.goes label .i { position: absolute; right: 20px; width: 14px; height: 14px; pointer-events: none; color: var(--quiet); }
+.goes .where { display: flex; align-items: center; gap: 12px; padding: 0 8px 8px 48px; }
+.goes .where > span { color: var(--quiet); white-space: nowrap; }
+.into { position: relative; flex: 1; display: flex; align-items: center; }
+.into select { flex: 1; min-height: var(--tap); padding: 0 38px 0 12px; border: 0; border-radius: 8px; background: #1a1a1a; color: var(--ink); font: inherit; font-weight: 550; text-overflow: ellipsis; appearance: none; cursor: pointer; transition: background-color .14s; }
+.into .i { position: absolute; right: 12px; width: 14px; height: 14px; pointer-events: none; color: var(--quiet); }
+.moving { margin-top: 22px; }
+.move { display: flex; align-items: center; gap: 8px; }
+.move .soft { background: #333; }
 .rows li { list-style: none; }
 .rows small { display: block; color: var(--quiet); font-size: 13px; }
 .rows button[aria-pressed=true] { background: #474747; }
@@ -719,10 +723,10 @@ button { transition: background-color .14s, color .14s, opacity .14s, box-shadow
   .mini:hover { background: var(--hover); }
   .mini.add:hover { background: #ffffff0d; }
   .pickgrid .mini:hover, .rows > button:not([aria-pressed=true]):hover, .ofcase:hover { background: #3a3a3a; }
-  :is(.solve, .in .acts, .lead-time, .account, .setrow) .soft:not(:disabled):hover { background: #424242; }
+  :is(.solve, .in .acts, .move, .lead-time, .account, .setrow) .soft:not(:disabled):hover { background: #424242; }
   .set .next .soft:hover { background: #555; }
   .goes > button:hover { background: #3a3a3a; }
-  .goes select:hover { background: #111; }
+  .into select:hover { background: #111; }
   .toast .soft:hover { background: #636363; }
   .figures button:not(:disabled):hover { background: var(--ground); box-shadow: 0 0 0 6px var(--ground); }
   .netbox button:hover { background: #ffffff0a; box-shadow: 0 0 0 6px #ffffff0a; }

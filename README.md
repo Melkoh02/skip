@@ -17,7 +17,7 @@ Part of a family with [Snip](https://snip.melkoh.dev), [Snap](https://snap.melko
 - **Cross colour**: turn it on and stop the timer with W, Y, R, O, B or G instead of space. Every other solve gets your usual colour, which is white until you change it in the settings.
 - **Search** with `/`: a case, an event, an average, a setting, a time to add by hand, an algorithm to find out what it solves, or any solve of this session.
 - **Scramble picture**: tap it to see it large.
-- **Files**: bring in csTimer or [SolveArena](https://solvearena.net) solves, into a session of their own or one you pick, save a copy of everything, or save a file csTimer can open.
+- **Files**: bring in csTimer or [SolveArena](https://solvearena.net) solves, into a session of their own or one you pick, save a copy of everything, or save a file csTimer can open. A whole session can move into another one.
 
 Fewest moves and multi-blind have scrambles and a timer, but not their own way of scoring yet.
 

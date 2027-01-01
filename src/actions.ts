@@ -6,7 +6,7 @@ import { shown, worth } from './model/averages'
 import { crossBy, eventOf, FIRST_NAME } from './model/events'
 import { newId, type Change, type Penalty, type SetName, type Solve, type TrainingSet } from './model/types'
 import { insert, step } from './scramble/queue'
-import { back, book, close, fresh, get, line, lineId, notify, pickOf, set, type Options, type Page, type Pick } from './store'
+import { back, book, close, fresh, get, line, lineId, nameOf, notify, pickOf, set, type Options, type Page, type Pick } from './store'
 
 /* ---- Undo ---- */
 const past: (() => void)[] = []
@@ -116,6 +116,26 @@ export function addSession(event: string, name: string) {
 export function renameSession(id: string, name: string) {
   const was = get().sessions.find((one) => one.id === id) ?? null
   change([{ kind: 'sessions', id, item: { order: 0, ...was, id, event: eventOf(id), name } }], [{ kind: 'sessions', id, item: was }])
+}
+/** Puts every solve of a session in another one of the same event. The empty one goes, unless it is the event's first. */
+export function moveSession(id: string, to: string) {
+  const was = get().sessions.find((one) => one.id === id) ?? null, moved = [...book().line(id).solves]
+  if (id === to || eventOf(id) !== eventOf(to) || !moved.length) return
+  const into = nameOf(to)
+  // The solves first: if this stops halfway, they still have a session with a name.
+  write(moved.map((solve) => version(solve, { s: to })))
+  const goes = was && id !== eventOf(id)
+  if (goes) keep([{ kind: 'sessions', id, item: null }])
+  lastSession.delete(eventOf(id))
+  remember(() => {
+    if (goes) keep([{ kind: 'sessions', id, item: was }])
+    // As they are now, so what was changed since stays changed.
+    write(moved.flatMap(({ id: one }) => { const here = book().get(one); return here?.s === to ? [version(here, { s: id })] : [] }))
+    setSession(id)
+  })
+  close()
+  setSession(to)
+  notify(`${moved.length.toLocaleString('en')} ${moved.length === 1 ? 'solve' : 'solves'} moved to ${into}`, 'Undo', undo)
 }
 export function removeSession(id: string) {
   const was = get().sessions.find((one) => one.id === id) ?? null, { solves } = book().line(id), name = was?.name ?? FIRST_NAME
