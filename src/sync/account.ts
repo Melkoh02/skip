@@ -1,12 +1,15 @@
 /* Who is signed in, and the syncing that goes with it. */
 import { create } from 'zustand'
 import { forgetUndo } from '../actions'
+import { useClock } from '../clock'
 import { flush, receive, whenEdited, wipe as empty } from '../keep'
-import { notify } from '../store'
+import { eventOf } from '../model/events'
+import { book, get, notify, set as setSkip } from '../store'
 import { canSignIn } from './config'
 import { SyncEngine, type SyncStatus } from './engine'
 import type { Person } from './firebase'
 import { getKnown, pendingCount, setKnown, startOver } from './local'
+import { newest } from './says'
 
 export type Account = {
   state:
@@ -20,8 +23,12 @@ export type Account = {
   email: string
   hasPassword: boolean
   sync: SyncStatus
+  /** Getting everything from the account for the first time. */
+  first: boolean
+  /** How far a large upload is, from 0 to 1. */
+  sent: number | null
 }
-export const useAccount = create<Account>(() => ({ state: 'none', email: '', hasPassword: false, sync: 'syncing' }))
+export const useAccount = create<Account>(() => ({ state: 'none', email: '', hasPassword: false, sync: 'syncing', first: false, sent: null }))
 const set = useAccount.setState
 
 /** Remembers that someone signed in here, so Firebase is only fetched for them. */
@@ -61,6 +68,8 @@ export function startAccount() {
   }
   document.addEventListener('visibilitychange', wake)
   addEventListener('online', () => void engine?.sync())
+  // Firestore itself keeps quiet about it.
+  addEventListener('offline', () => { if (engine) set({ sync: 'waiting' }) })
   if (!marked()) return
   set({ state: 'loading' })
   load().catch(() => set({ state: 'none' }))
@@ -93,9 +102,28 @@ async function startSync(uid: string) {
   engineFor = uid
   const loaded = await load()
   await flush()
+  const first = (await getKnown('cursor')) === undefined, empty = !book().every().length
   if (engineFor !== uid) return
-  engine = new SyncEngine(loaded.cloudFor(uid), receive, (sync) => set({ sync }))
+  let most = 0
+  set({ sync: 'syncing', first, sent: null })
+  engine = new SyncEngine(loaded.cloudFor(uid), receive, (sync) => {
+    if (sync !== 'syncing') most = 0
+    if (sync === 'synced' && useAccount.getState().first) { set({ first: false }); if (empty) arrived() }
+    set({ sync, sent: null })
+  }, (left) => {
+    most = Math.max(most, left)
+    // A few are gone before anyone could read it.
+    if (most > 10) set({ sent: 1 - left / most })
+  })
   void engine.sync()
+}
+/** A new device opens where the last solve was made, and not at an empty session. */
+function arrived() {
+  const last = newest()
+  if (!last) return
+  const { s } = last.solve, now = get()
+  if (useClock.getState().phase === 'idle' && !now.training && !book().line(now.session).solves.some(({ id }) => id === now.result?.id)) setSkip({ event: eventOf(s), session: s, result: null })
+  notify(`${last.total} from your account`)
 }
 async function stopSync() {
   engineFor = ''

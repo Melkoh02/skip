@@ -14,8 +14,8 @@ export type Page = { docs: SyncDoc[]; /** Server time of the newest one, ms. */ 
 
 /** The person's records on the server. Implemented with Firestore in cloud.ts. */
 export interface Cloud {
-  /** Everything stored after `cursor`, or all of it. */
-  fetchSince(cursor: number | null): Promise<Page>
+  /** Everything stored after `cursor`, or all of it, the oldest first and in parts. Waits for `onPage` before the next. */
+  fetchSince(cursor: number | null, onPage: (page: Page) => Promise<void>): Promise<void>
   /** Store all of them or none. */
   commit(docs: SyncDoc[]): Promise<void>
   /** Report new records as they are stored. Returns how to stop. */
@@ -52,11 +52,13 @@ export class SyncEngine {
   private cloud: Cloud
   private onChange: (changes: Change[]) => void
   private onStatus: (status: SyncStatus) => void
+  private onLeft: (left: number) => void
 
-  constructor(cloud: Cloud, onChange: (changes: Change[]) => void, onStatus: (status: SyncStatus) => void) {
+  constructor(cloud: Cloud, onChange: (changes: Change[]) => void, onStatus: (status: SyncStatus) => void, /** How many rows still have to be sent. */ onLeft: (left: number) => void = () => {}) {
     this.cloud = cloud
     this.onChange = onChange
     this.onStatus = onStatus
+    this.onLeft = onLeft
   }
 
   /** Exchange changes now. Resolves when done, also when it failed. */
@@ -119,6 +121,7 @@ export class SyncEngine {
         this.stopListening?.()
         return this.onStatus('updateNeeded')
       }
+      console.warn('Syncing stopped, and will be tried again', error)
       // The connection may have been away long enough to miss something.
       this.stopListening?.()
       this.stopListening = null
@@ -130,7 +133,8 @@ export class SyncEngine {
 
   private async pull() {
     const cursor = await getKnown('cursor')
-    await this.take(await this.cloud.fetchSince(cursor === undefined ? null : cursor - OVERLAP))
+    // Each part is kept as it comes, so a bad connection never has to start from nothing.
+    await this.cloud.fetchSince(cursor === undefined ? null : cursor - OVERLAP, (page) => this.take(page))
   }
 
   private async take({ docs, cursor }: Page) {
@@ -160,6 +164,7 @@ export class SyncEngine {
     while (!this.stopped) {
       const docs = (await pendingDocs(BATCH + refused.size)).filter((doc) => !refused.has(doc.id))
       if (!docs.length) break
+      this.onLeft(await pendingCount())
       try {
         await markSending(docs)
         await this.cloud.commit(docs)

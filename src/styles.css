@@ -63,6 +63,9 @@ kbd { font: inherit; font-size: 12px; min-width: 20px; height: 20px; padding: 0 
 .tools { grid-area: tools; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 10px 12px; }
 .tools .tool { position: relative; }
 .tools .tool i { position: absolute; right: 7px; top: 7px; width: 8px; height: 8px; border-radius: 4px; background: var(--yellow); box-shadow: 0 0 0 2px var(--ground); }
+/* Not for the blink of an eye that most syncing takes. */
+.tool[data-busy] .i { animation: busy 1.4s ease-in-out .8s infinite; }
+@keyframes busy { 50% { translate: 0 -2.5px; opacity: .45; } }
 .find kbd { margin-left: 2px; }
 main { grid-area: main; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative; background: var(--well); overflow: hidden; }
 main > section { grid-area: 1 / 1; }

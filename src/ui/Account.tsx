@@ -1,10 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { close } from '../store'
+import { close, useSkip } from '../store'
 import { confirmVerified, deleteAccount, explain, load, signOut, stepBack, syncNow, takeOver, unsent, useAccount } from '../sync/account'
-import type { SyncStatus } from '../sync/engine'
+import { saysSync } from '../sync/says'
 import { Press } from './pieces'
-
-const SAYS: Record<SyncStatus, string> = { syncing: 'Syncing', synced: 'Synced', waiting: 'Waiting for a connection', attention: 'Some changes can’t sync', updateNeeded: 'Reload to update Skip' }
 
 type Page = 'in' | 'up' | 'reset' | 'password' | 'email' | 'delete' | 'leave' | ''
 
@@ -13,7 +11,8 @@ const Field = ({ label, name, type = 'password', complete, min }: { label: strin
 
 /** Signing in, and everything about the account. */
 export function AccountSheet() {
-  const { state, email, hasPassword, sync } = useAccount()
+  const account = useAccount(), { state, email, hasPassword, sync } = account
+  useSkip((s) => s.version)
   const [page, setPage] = useState<Page>(''), [busy, setBusy] = useState(false), [wrong, setWrong] = useState(''), [told, setTold] = useState(''), [count, setCount] = useState(0)
   // Fetched now, because a browser only allows Google's window right after a press.
   useEffect(() => { load().catch((error) => setWrong(explain(error))) }, [])
@@ -93,7 +92,7 @@ export function AccountSheet() {
     title = 'Your account'
     body = (
       <>
-        <p>{email}<br />{SAYS[sync]}</p>
+        <p>{email}<br />{saysSync(account)}</p>
         {sync === 'updateNeeded' ? <Press className="primary" onClick={() => location.reload()}>Reload</Press> : sync !== 'synced' && <Press className="soft" disabled={sync === 'syncing'} onClick={syncNow}>Sync now</Press>}
         <Press className="soft" disabled={busy} onClick={() => run(async () => { setCount(await unsent()); setPage('leave') })}>Sign out</Press>
         <div className="links">{hasPassword && <>{link('password', 'Change password')}{link('email', 'Change email')}</>}{link('delete', 'Delete account')}</div>
