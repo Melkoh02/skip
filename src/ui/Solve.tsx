@@ -5,6 +5,7 @@ import { copy, copyAverage, copySolve } from '../copy'
 import { caseBy } from '../cube/cases'
 import { Net } from '../cube/Net'
 import { cutFor, leftOut, rounded, shown } from '../model/averages'
+import { deviation, finite } from '../model/stats'
 import { CROSS, eventOf } from '../model/events'
 import type { Solve } from '../model/types'
 import { book, close, line, open, set, useSkip } from '../store'
@@ -65,11 +66,11 @@ export function SolveSheet({ id }: { id: string }) {
 
 export function AverageSheet({ size, end }: { size: number; end: number }) {
   useSkip((s) => s.version)
-  const now = line(), part = now.solves.slice(Math.max(0, end - size + 1), end + 1), cut = cutFor(size), out = leftOut(part), value = rounded(now.at(size, end))
+  const now = line(), part = now.solves.slice(Math.max(0, end - size + 1), end + 1), cut = cutFor(size), out = leftOut(part), value = rounded(now.at(size, end)), steady = Number.isFinite(now.at(size, end)) ? deviation(finite(part.filter((solve) => !out.has(solve)))) : null
   return (
     <>
       <div className="lead-time"><Time text={value} /><Press className="soft" onClick={() => copyAverage(size, end)}><I n="copy" />Copy with scrambles</Press></div>
-      <p className="quiet about">{cut ? `The fastest${cut > 1 ? ` ${cut}` : ''} and slowest${cut > 1 ? ` ${cut}` : ''} don’t count, and are in brackets.` : 'The plain mean of three.'}</p>
+      <p className="quiet about">{cut ? `The fastest${cut > 1 ? ` ${cut}` : ''} and slowest${cut > 1 ? ` ${cut}` : ''} don’t count, and are in brackets.` : 'The plain mean of three.'}{steady !== null && ` Standard deviation ${rounded(steady)}${cut ? ', of the ones that count' : ''}.`}</p>
       <ol className="avglist">{part.map((solve, i) => <li key={solve.id} className={out.has(solve) ? 'cut' : undefined}><Press onClick={() => open({ kind: 'solve', id: solve.id })}><span>{i + 1}</span><b>{out.has(solve) ? `(${shown(solve)})` : shown(solve)}</b><span>{solve.scr}</span></Press></li>)}</ol>
     </>
   )
