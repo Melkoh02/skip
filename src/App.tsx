@@ -13,7 +13,6 @@ import { Sheets } from './ui/Sheets'
 import { Timer } from './ui/Timer'
 import { Times } from './ui/Times'
 import { flipBare, railParts } from './parts'
-import { claimWindow } from './window'
 
 const PLACES: [Page, string][] = [['timer', 'Timer'], ['times', 'Times'], ['algs', 'Algorithms']]
 
@@ -76,10 +75,10 @@ export function App() {
 }
 
 /** What is left in the page when the timer is somewhere else. */
-export function Away() {
+export function Away({ onTakeOver }: { onTakeOver: () => void }) {
   const { elsewhere, small } = useSkip()
   if (elsewhere) {
-    return <section className="taken"><Skip mood="sleep" /><h2>Skip is open in another window</h2><p>Two timers would both start on space. Your solves are safe, and this window picks up where the other one is.</p><Press className="primary" onClick={() => void claimWindow(true).then((mine) => { if (mine) location.reload() })}>Use it here</Press></section>
+    return <section className="taken"><Skip mood="sleep" /><h2>Skip is open in another window</h2><p>Two timers would both start on space. Your solves are safe, and this window picks up where the other one is.</p><Press className="primary" onClick={onTakeOver}>Use it here</Press></section>
   }
   return small && <section className="taken"><Skip mood="hop" /><h2>Skip is in the small window</h2><p>It stays on top of everything else. Close it, or bring it back here.</p><Press className="primary" onClick={comeBack}>Bring it back</Press></section>
 }

@@ -12,8 +12,16 @@ import { startAccount } from './sync/account'
 import { claimWindow } from './window'
 
 async function start() {
-  createRoot(document.getElementById('away')!).render(<StrictMode><Away /></StrictMode>)
-  if (!(await claimWindow())) return set({ elsewhere: true })
+  createRoot(document.getElementById('away')!).render(<StrictMode><Away onTakeOver={takeOver} /></StrictMode>)
+  if (await claimWindow()) await run(); else set({ elsewhere: true })
+}
+/** Goes on in this page: a reload would let go for a moment, and the other window could take it back. */
+async function takeOver() {
+  if (!(await claimWindow(true))) return
+  set({ elsewhere: false })
+  await run()
+}
+async function run() {
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
   await startKeeping()
   startKeys()
