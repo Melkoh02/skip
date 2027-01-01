@@ -2,6 +2,8 @@
 
 A speedcube timer that also trains your algorithms. It runs in the browser, works without internet, and keeps your solves on your own device. Sign in if you want them on every device.
 
+**[skip.melkoh.dev](https://skip.melkoh.dev)**
+
 Part of a family with [Snip](https://snip.melkoh.dev), [Snap](https://snap.melkoh.dev), [Swap](https://swap.melkoh.dev) and [Step](https://step.melkoh.dev).
 
 ## What it does
