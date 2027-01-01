@@ -9,6 +9,8 @@ import type { Part } from './parts'
 export type Options = {
   inspect: 'off' | 'on' | 'voice'
   cross: boolean
+  /** The cross colour a new solve gets by itself, or nothing. */
+  crossUsual: string
   /** Milliseconds to hold before it is ready. */
   hold: number
   live: 'hundredths' | 'seconds' | 'hidden'
@@ -18,7 +20,7 @@ export type Options = {
   /** Whether the question about cross colours was asked. */
   crossAsked: boolean
 }
-export const USUAL: Options = { inspect: 'off', cross: false, hold: 300, live: 'hundredths', mouse: false, order: 'even', crossAsked: false }
+export const USUAL: Options = { inspect: 'off', cross: false, crossUsual: 'w', hold: 300, live: 'hundredths', mouse: false, order: 'even', crossAsked: false }
 
 export type Page = 'timer' | 'times' | 'algs'
 /** Cases to train: a kept set, or just a list for now. */
@@ -53,6 +55,8 @@ export type State = Place & {
   scramble: { scr: string; c?: string } | null
   sheets: Sheet[]
   bar: string | null
+  /** What to find among the solves of one session, on the Times page. */
+  find: { line: string; text: string }
   check: Check | null
   toast: { text: string; name?: string; act?: () => void; n: number } | null
   focused: boolean
@@ -71,7 +75,7 @@ function readPlace(): Place {
 
 export const useSkip = create<State>(() => ({
   ...readPlace(), ready: false, trouble: '', elsewhere: false, small: false, version: 0, sessions: [], sets: [], cases: {}, options: USUAL, training: null, picked: null,
-  result: null, peek: false, scramble: null, sheets: [], bar: null, check: null, toast: null, focused: true, bare: false,
+  result: null, peek: false, scramble: null, sheets: [], bar: null, find: { line: '', text: '' }, check: null, toast: null, focused: true, bare: false,
 }))
 export const get = useSkip.getState
 export const set = useSkip.setState

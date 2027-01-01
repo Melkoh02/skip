@@ -6,12 +6,13 @@ import { moves, solvesCase } from '../cube/cube'
 import { Net } from '../cube/Net'
 import { canStayOnTop, host, isTouch, shapeOf, stayOnTop } from '../host'
 import { install, useInstall } from '../install'
-import { CROSS, EVENTS, eventBy, eventOf } from '../model/events'
-import { eventNameOf, type Incoming } from '../model/files'
+import { CROSS, crossBy, EVENTS, eventBy, eventOf } from '../model/events'
+import { eventNameOf, into, type Incoming } from '../model/files'
 import { ALL_PARTS, fits, flipBare, flipPart, PARTS } from '../parts'
 import { back, close, eventNow, fresh, get, line, nameOf, open, pickOf, sessionsOf, set, useSkip, type Sheet } from '../store'
 import { useAccount } from '../sync/account'
 import { canSignIn } from '../sync/config'
+import { newest, saysSync } from '../sync/says'
 import { bringIn, pickFile, saveCopy, saveForCsTimer } from '../transfer'
 import { AccountSheet } from './Account'
 import { Dialog } from './Dialog'
@@ -110,12 +111,21 @@ function Add() {
 /* ---- Settings ---- */
 const Setting = ({ name, more, children }: { name: string; more?: ReactNode; children: ReactNode }) => <div className="setrow"><span>{name}{more && <small>{more}</small>}</span>{children}</div>
 const Dots = () => <span className="dots">{CROSS.map(({ key, paint }) => <i key={key} style={{ '--c': paint }} />)}</span>
+function UsualCross() {
+  const usual = useSkip((s) => s.options.crossUsual), name = crossBy(usual)?.name
+  return (
+    <Setting name="Usual cross" more={name ? `New solves are ${name.toLowerCase()} unless you say otherwise. Press it again for none.` : 'New solves have no colour until you pick one'}>
+      <div className="colours" role="group" aria-label="Usual cross">{CROSS.map(({ key, name, paint }) => <Press key={key} className="cross" style={{ '--c': paint }} aria-label={name} title={name} aria-pressed={key === usual} onClick={() => setOption('crossUsual', key === usual ? '' : key)}><i /></Press>)}</div>
+    </Setting>
+  )
+}
 function Settings() {
   const o = useSkip((s) => s.options), hands = useSkip((s) => s.hands), hide = useSkip((s) => s.hide), training = useSkip((s) => !!s.training), touch = isTouch(), shape = shapeOf(host().innerWidth, host().innerHeight, touch)
   return (
     <>
       <Setting name="Inspection" more="15 seconds, with calls at 8 and 12"><Seg label="Inspection" value={o.inspect} list={[['off', 'Off'], ['on', 'On'], ['voice', 'With voice']]} onPick={(value) => setOption('inspect', value)} /></Setting>
-      <Setting name="Cross colour" more={<>{touch ? 'Tap the colour you started on after each solve' : 'Stop with W Y R O B G, or click the colour after a solve'}<Dots /></>}><Switch label="Cross colour" on={o.cross} onFlip={() => setOption('cross', !o.cross)} /></Setting>
+      <Setting name="Cross colour" more={<>{touch ? 'Tap the colour after a solve to change it' : 'Stop with W Y R O B G, or click the colour after a solve'}<Dots /></>}><Switch label="Cross colour" on={o.cross} onFlip={() => setOption('cross', !o.cross)} /></Setting>
+      {o.cross && <UsualCross />}
       <Setting name="Start with" more="Both hands works like a stackmat, for a phone or tablet on a table. Only on this device."><Seg label="Start with" value={hands} list={[['one', 'One touch'], ['two', 'Both hands']]} onPick={(value) => set({ hands: value })} /></Setting>
       <Setting name="Start with the mouse" more="Hold the button on the timer, like a finger"><Switch label="Start with the mouse" on={o.mouse} onFlip={() => setOption('mouse', !o.mouse)} /></Setting>
       <Setting name="Hold for"><Seg label="Hold for" value={o.hold} list={[[0, 'No wait'], [300, '0.3 s'], [550, '0.55 s']]} onPick={(value) => setOption('hold', value)} /></Setting>
@@ -142,6 +152,7 @@ function Keys() {
     <>
       <ul className="keylist">{KEYS.map(([name, keys]) => <li key={name}><span>{name}</span>{keys.map((key) => <kbd key={key}>{key}</kbd>)}</li>)}</ul>
       <Setting name="Cross colour" more={<>Stop with the first letter of your cross instead of space<Dots /></>}><Switch label="Cross colour" on={on} onFlip={() => setOption('cross', !on)} /></Setting>
+      {on && <UsualCross />}
     </>
   )
 }
@@ -149,17 +160,18 @@ function Keys() {
 /* ---- You ---- */
 const ON_IPHONE = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
 function You() {
-  const { state, sync, email } = useAccount(), prompt = useInstall((s) => s.prompt)
-  const [mood, words, more] = state !== 'in'
-    ? (['idle', canSignIn ? 'Sign in to have your solves on your phone, tablet and computer. Without an account they stay on this device.' : 'Your solves are kept on this device.', canSignIn ? '' : 'Save a copy now and then, or to move to another device.'] as const)
-    : sync === 'waiting' ? (['sleep', 'No internet. Your solves wait here and go up by themselves.', 'You can keep solving.'] as const)
-      : sync === 'attention' || sync === 'updateNeeded' ? (['worry', sync === 'attention' ? 'Some changes can’t sync.' : 'Another device has a newer Skip. Reload this page.', email] as const)
-        : sync === 'syncing' ? (['idle', 'Syncing.', email] as const) : (['hop', 'Everything is on all your devices.', email] as const)
+  const account = useAccount(), { state, sync, email } = account, prompt = useInstall((s) => s.prompt)
+  useSkip((s) => s.version)
+  const last = state === 'in' ? newest() : null
+  const mood = state !== 'in' ? 'idle' : sync === 'waiting' ? 'sleep' : sync === 'synced' ? 'hop' : sync === 'syncing' ? 'idle' : 'worry'
+  const [words, more] = state === 'in' ? [saysSync(account), email]
+    : canSignIn ? ['Sign in to have your solves on your phone, tablet and computer. Without an account they stay on this device.', ''] : ['Your solves are kept on this device.', 'Save a copy now and then, or to move to another device.']
   return (
     <>
       <div className="devices"><Skip mood={mood} /><div><p>{words}</p>{more && <p className="quiet">{more}</p>}</div></div>
       {canSignIn && <div className="acts"><Press className={state === 'in' ? 'soft' : 'primary'} onClick={() => open({ kind: 'account' })}>{state === 'in' ? 'Your account' : state === 'none' || state === 'loading' ? 'Sign in' : 'Go on signing in'}</Press></div>}
       <section className="rows">
+        {last && <Press onClick={() => { setSession(last.solve.s); close() }}><I n="timer" /><span>{last.total} on this device<small>{last.text}</small></span></Press>}
         <Press onClick={() => open({ kind: 'settings' })}><I n="gear" /><span>Settings</span><kbd className="keys-only">S</kbd></Press>
         <Press className="keys-only" onClick={() => open({ kind: 'keys' })}><I n="keys" /><span>Shortcuts</span><kbd>?</kbd></Press>
         <Press onClick={pickFile}><I n="file" /><span>Bring in your solves</span></Press>
@@ -172,7 +184,7 @@ function You() {
 
 /* ---- What a file holds, before any of it is added ---- */
 function Import({ found }: { found: Incoming }) {
-  const [off, setOff] = useState<string[]>([])
+  const [off, setOff] = useState<string[]>([]), [places, setPlaces] = useState<Record<string, string>>({})
   const groups = found.groups.filter(({ solves }) => solves.length), here = found.groups.reduce((sum, group) => sum + group.here, 0), chosen = groups.filter(({ session }) => !off.includes(session)), count = chosen.reduce((sum, { solves }) => sum + solves.length, 0)
   const extra = found.items.length
   return (
@@ -187,11 +199,28 @@ function Import({ found }: { found: Incoming }) {
         <div className="rows pickrows">
           {groups.map(({ session, name, isNew, solves }) => {
             const on = !off.includes(session), from = new Date(solves[0].at).getFullYear(), to = new Date(solves.at(-1)!.at).getFullYear()
-            return <Press key={session} role="checkbox" aria-checked={on} onClick={() => setOff(on ? [...off, session] : off.filter((id) => id !== session))}><i className="box"><I n="tick" /></i><span><b>{name}</b><small>{eventNameOf(session)}{isNew ? '' : ', joins the one you have'}{from > 2010 && `, ${from === to ? from : `${Math.min(from, to)} to ${Math.max(from, to)}`}`}</small></span><span className="num">{number(solves.length)}</span></Press>
+            const check = <Press key={session} role="checkbox" aria-checked={on} onClick={() => setOff(on ? [...off, session] : off.filter((id) => id !== session))}><i className="box"><I n="tick" /></i><span><b>{name}</b><small>{eventNameOf(session)}{from > 2010 && `, ${from === to ? from : `${Math.min(from, to)} to ${Math.max(from, to)}`}`}</small></span><span className="num">{number(solves.length)}</span></Press>
+            // A copy of Skip's own goes back to where it came from.
+            if (found.from === 'Skip') return check
+            return (
+              <div className="goes" key={session}>
+                {check}
+                {on && (
+                  <label>
+                    <span>Add to</span>
+                    <select value={places[session] ?? session} onChange={(e) => setPlaces({ ...places, [session]: e.target.value })}>
+                      {isNew && <option value={session}>New session, {name}</option>}
+                      {sessionsOf(eventOf(session)).map((one) => <option key={one.id} value={one.id}>{one.name}{one.count > 0 && ` (${number(one.count)})`}</option>)}
+                    </select>
+                    <I n="down" />
+                  </label>
+                )}
+              </div>
+            )
           })}
         </div>
       )}
-      <div className="acts"><Press className="primary" disabled={!count && !extra} onClick={() => bringIn(found, chosen)}>{count ? `Add ${number(count)} ${count === 1 ? 'solve' : 'solves'}` : extra ? 'Add them' : 'Nothing to add'}</Press><Press className="tool" onClick={close}>Cancel</Press></div>
+      <div className="acts"><Press className="primary" disabled={!count && !extra} onClick={() => bringIn(found, chosen.map((group) => into(group, places[group.session] ?? group.session)))}>{count ? `Add ${number(count)} ${count === 1 ? 'solve' : 'solves'}` : extra ? 'Add them' : 'Nothing to add'}</Press><Press className="tool" onClick={close}>Cancel</Press></div>
     </>
   )
 }
@@ -226,14 +255,15 @@ function content(sheet: Exclude<Sheet, { kind: 'net' }>): { title: string; body:
 export function Sheets() {
   const sheets = useSkip((s) => s.sheets)
   useSkip((s) => s.version)
-  const sheet = sheets.at(-1)
+  const sheet = sheets.at(-1), deep = sheets.length, [was, setWas] = useState({ deep, way: '' })
+  if (deep !== was.deep) setWas({ deep, way: !deep || !was.deep ? '' : deep > was.deep ? 'on' : 'back' })
   if (!sheet) return null
   if (sheet.kind === 'net') return <Large />
   const { title, body, wide, tools } = content(sheet)
   return (
     <Dialog name={wide ? 'sheet wider' : 'sheet'} label={title} close={close}>
       <header>{sheets.length > 1 && <Press className="tool" aria-label="Back" onClick={back}><I n="prev" /></Press>}<h2>{title}</h2>{tools}<Press className="tool" aria-label="Close" onClick={close}><I n="x" /></Press></header>
-      <div className="in" key={`${sheets.length} ${sheet.kind}`}>{body}</div>
+      <div className="in" data-way={was.way || undefined} key={`${sheets.length} ${sheet.kind}`}>{body}</div>
     </Dialog>
   )
 }

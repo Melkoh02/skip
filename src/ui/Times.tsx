@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { go, setOption } from '../actions'
+import { go, trackCross } from '../actions'
 import { isTouch } from '../host'
 import { clip, mean, rounded, shown, worth, type Timeline } from '../model/averages'
 import { CROSS } from '../model/events'
 import { showAverage } from '../search'
-import { line, notify, open, set, useSkip } from '../store'
+import { line, open, set, useSkip } from '../store'
 import { Press, Seg, Skip } from './pieces'
-import { Solves } from './Solves'
+import { History } from './Solves'
 
 const LEFT = 34, UNDER = 22
 /** More dots than this can't be told apart. */
@@ -72,7 +72,7 @@ function ByCross({ now, on }: { now: Timeline; on: boolean }) {
         <div className="offer">
           <Skip colour="var(--green)" />
           <p>{isTouch() ? 'Tap your cross colour after a solve' : <>Stop the timer with <kbd>W</kbd> <kbd>Y</kbd> <kbd>R</kbd> <kbd>O</kbd> <kbd>B</kbd> <kbd>G</kbd> instead of space</>} and this fills in.</p>
-          <Press className="soft" onClick={() => { setOption('cross', true); notify(isTouch() ? 'Tap your colour after each solve' : 'Now stop with W Y R O B or G') }}>Turn on</Press>
+          <Press className="soft" onClick={() => { trackCross(isTouch()) }}>Turn on</Press>
         </div>
       )}
     </>
@@ -97,7 +97,7 @@ export function Times() {
         <div><header><h2>How your times spread</h2></header><Spread values={values} /></div>
         {!s.training && s.event.startsWith('333') && <div><header><h2>By cross colour</h2></header><ByCross now={now} on={s.options.cross} /></div>}
       </div>
-      <Solves />
+      <History />
     </section>
   )
 }

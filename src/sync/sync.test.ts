@@ -19,7 +19,7 @@ async function device(cloud: FakeCloud, name: string) {
   const show = (changes: Change[]) => { book.read(changes); for (const change of changes) if (change.item) items.set(`${change.kind} ${change.id}`, change); else items.delete(`${change.kind} ${change.id}`) }
   // Each device has its own copy of the code, so it only knows its own kind of refusal.
   const reached: Cloud = {
-    fetchSince: (cursor) => cloud.fetchSince(cursor),
+    fetchSince: (...given) => cloud.fetchSince(...given),
     commit: (docs) => cloud.commit(docs).catch((error) => { throw error instanceof RefusedError ? new engineCode.RefusedError(error.message) : error }),
     listen: (...given) => cloud.listen(...given),
     clockOffset: () => cloud.clockOffset(),
@@ -196,6 +196,22 @@ it('brings 50,000 solves to a new device', async () => {
   await b.solve('new', 9999, 60_000); await b.sync()
   expect([...cloud.records.values()].filter(({ updatedAt }) => !before.includes(updatedAt))).toHaveLength(1)
 }, 30_000)
+
+it('keeps what came in before a download stopped, and goes on from there', async () => {
+  const [a, b] = await devices(2)
+  // Sent in three goes, well apart.
+  for (let k = 0; k < 3; k++) { await a.keep(...Array.from({ length: 20 }, (_, i): Change => ({ kind: 'cases', id: `c${k * 20 + i}`, item: { id: `c${k * 20 + i}`, state: 1 } as never }))); await a.sync(); cloud.clock += 120_000 }
+  cloud.partsLeft = 4
+  await b.sync()
+  expect(b.statuses.at(-1)).toBe('waiting')
+  expect(b.item('cases c39')).toBeTruthy()
+  expect(b.item('cases c59')).toBeFalsy()
+  cloud.sent = 0
+  await b.sync()
+  expect(b.statuses.at(-1)).toBe('synced')
+  expect(b.item('cases c59')).toBeTruthy()
+  expect(cloud.sent).toBeLessThan(60)
+})
 
 const named = (name: string): Change => ({ kind: 'sessions', id: '333:q', item: { id: '333:q', event: '333', name, order: 1 } })
 const nameOn = (one: { item: <T>(key: string) => T | undefined }) => one.item<Session>('sessions 333:q')?.name

@@ -3,11 +3,12 @@ import { go } from './actions'
 import { useClock } from './clock'
 import { comeBack, isTouch, onHost, shapeOf } from './host'
 import { eventBy } from './model/events'
-import { fresh, nameOf, open, set, useSkip, type Page } from './store'
+import { fresh, get, nameOf, open, set, useSkip, type Page, type State } from './store'
 import { useAccount } from './sync/account'
 import { Algs } from './ui/Algs'
 import { Bar } from './ui/Bar'
 import { Check } from './ui/Check'
+import { useLeaving } from './ui/leave'
 import { I, Logo, Press, Skip } from './ui/pieces'
 import { Sheets } from './ui/Sheets'
 import { Timer } from './ui/Timer'
@@ -29,22 +30,24 @@ function useShape() {
   return now
 }
 
-function Toast() {
-  const toast = useSkip((s) => s.toast), box = useRef<HTMLDivElement>(null)
+type Told = NonNullable<State['toast']>
+const Toast = () => { const toast = useSkip((s) => s.toast); return toast && <OneToast key={toast.n} toast={toast} /> }
+function OneToast({ toast }: { toast: Told }) {
+  const box = useRef<HTMLDivElement>(null)
+  // The next one takes its place without waiting.
+  useLeaving(box, () => !get().toast)
   useLayoutEffect(() => {
-    if (!toast) return
     // Last one opened is on top, also above a sheet.
     box.current?.showPopover?.()
     const timer = setTimeout(() => set((s) => (s.toast === toast ? { toast: null } : s)), toast.name ? 6000 : 2800)
     return () => clearTimeout(timer)
   }, [toast])
-  if (!toast) return null
-  return <div className="toast" popover="manual" role="status" ref={box} key={toast.n}><span>{toast.text}</span>{toast.name && <Press className="soft" onClick={() => { set({ toast: null }); toast.act?.() }}>{toast.name}</Press>}</div>
+  return <div className="toast" popover="manual" role="status" ref={box}><span>{toast.text}</span>{toast.name && <Press className="soft" onClick={() => { set({ toast: null }); toast.act?.() }}>{toast.name}</Press>}</div>
 }
 
 function You() {
   const { state, sync } = useAccount(), waiting = state === 'in' && sync !== 'synced' && sync !== 'syncing'
-  return <Press className="tool" aria-label={state === 'in' ? (waiting ? 'Account: changes are waiting' : 'Account: synced') : 'You: account and settings'} onClick={() => open({ kind: 'you' })}><I n={state === 'in' ? 'cloud' : 'you'} />{waiting && <i />}</Press>
+  return <Press className="tool" aria-label={state === 'in' ? (waiting ? 'Account: changes are waiting' : sync === 'syncing' ? 'Account: syncing' : 'Account: synced') : 'You: account and settings'} data-busy={(state === 'in' && sync === 'syncing') || undefined} onClick={() => open({ kind: 'you' })}><I n={state === 'in' ? 'cloud' : 'you'} />{waiting && <i />}</Press>
 }
 
 export function App() {

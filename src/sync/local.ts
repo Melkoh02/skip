@@ -7,8 +7,8 @@ import { cleanItem, merged } from '../model/clean'
 import { KINDS, type Change, type Item, type Kind } from '../model/types'
 
 export const SCHEMA_VERSION = 1
-/** Firestore takes 10 MB at once. */
-const MOST_AT_ONCE = 4_000_000
+/** Firestore takes 10 MB at once, but a slow connection has to get it there within half a minute. */
+const MOST_AT_ONCE = 1_000_000
 
 /** A row as it travels to the account. */
 export type SyncDoc = { id: string; kind: Kind; data: string; editedAt: number; deleted: boolean; schemaVersion: number }

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { addToTraining, go, mark, remove, setCross, setOption, step } from '../actions'
+import { addToTraining, go, mark, remove, setCross, setOption, setSession, step, trackCross } from '../actions'
 import { algOf, caseTimes, infoOf } from '../cases'
 import { face, isQuiet, letGo, press, release, stop, useClock } from '../clock'
 import { caseBy, casesOf } from '../cube/cases'
@@ -11,7 +11,9 @@ import { CROSS, eventBy } from '../model/events'
 import type { Case, Solve } from '../model/types'
 import { isShown, railParts } from '../parts'
 import { showAverage } from '../search'
-import { book, eventNow, fresh, get, line, notify, open, set, useSkip } from '../store'
+import { book, eventNow, fresh, get, line, lineId, notify, open, set, useSkip } from '../store'
+import { useAccount } from '../sync/account'
+import { newest, saysSync } from '../sync/says'
 import { CasePicture, I, Moves, Press, Scramble, Skip } from './pieces'
 import { Solves } from './Solves'
 
@@ -44,7 +46,7 @@ const CaseLine = ({ one }: { one: Case }) => (
 
 /** The one line under the time: what just happened, or what to do. */
 function Say({ solve, scramble }: { solve?: Solve; scramble: { c?: string } | null }) {
-  const { call, early, phase } = useClock(), s = useSkip(), now = line(s), touch = isTouch()
+  const { call, early, phase } = useClock(), s = useSkip(), account = useAccount(), now = line(s), touch = isTouch()
   const can = touch ? 'Hold anywhere, let go to start' : 'Hold space, let go to start'
   const say = (node: ReactNode) => <p className="say" role="status">{node}</p>
   if (phase === 'inspecting') return say(call && <><Skip mood={call === '12' ? 'worry' : 'idle'} /><span>{call === '12' ? '12 seconds, go!' : '8 seconds'}</span></>)
@@ -55,6 +57,11 @@ function Say({ solve, scramble }: { solve?: Solve; scramble: { c?: string } | nu
   const key = scramble?.c
   if (!solve) {
     if (s.training && key) return say(s.peek ? <CaseLine one={caseBy(key)!} /> : <><span className="quiet">Which case is it?</span><Press className="tool" onClick={() => set({ peek: true })}><I n="eye" />Show me <kbd className="keys-only">H</kbd></Press></>)
+    if (!now.solves.length && account.state === 'in') {
+      if (account.first && account.sync !== 'synced') return say(<><Skip mood={account.sync === 'syncing' ? 'hop' : 'sleep'} /><span>{saysSync(account)}</span></>)
+      const last = !s.training && newest()
+      if (last) return say(<><Skip mood="sleep" /><span>Nothing here. Your last solve was in {last.place}.</span><Press className="tool" onClick={() => setSession(last.solve.s)}><b>Go there</b></Press></>)
+    }
     return say(!now.solves.length && <><Skip mood="sleep" /><span>Nothing here yet. {can}.</span></>)
   }
   if (solve.p === 'dnf') return say(<><Skip mood="sorry" /><span>Shake it off. The next one is ready.</span></>)
@@ -66,7 +73,7 @@ function Say({ solve, scramble }: { solve?: Solve; scramble: { c?: string } | nu
     return say(
       <>
         <Skip colour="var(--green)" /><span>More than one cross colour?</span>
-        <Press className="tool" onClick={() => { setOption('cross', true); notify(touch ? 'Tap the colour you started on, under the time' : 'Stop with its letter (W Y R O B G), or click it under the time') }}><b>Keep track of it</b></Press>
+        <Press className="tool" onClick={() => trackCross(touch)}><b>Keep track of it</b></Press>
         <Press className="tool quiet" onClick={() => setOption('crossAsked', true)}>No</Press>
       </>,
     )
@@ -138,13 +145,13 @@ function TrainingSet() {
 }
 
 function Rail({ shape }: { shape: Shape }) {
-  const parts = railParts(useSkip(), shape), training = useSkip((s) => !!s.training), scramble = useSkip((s) => s.scramble), event = useSkip(eventNow)
+  const parts = railParts(useSkip(), shape), training = useSkip((s) => !!s.training), scramble = useSkip((s) => s.scramble), event = useSkip(eventNow), id = useSkip(lineId)
   if (!parts.length) return null
   return (
     <aside data-only={parts.length === 1 ? parts[0] : undefined} className={training ? 'rail train' : 'rail'} aria-label="This session">
       {parts.includes('set') && <TrainingSet />}
       {parts.includes('avg') && <Table />}
-      {parts.includes('list') && <Solves />}
+      {parts.includes('list') && <Solves key={id} few={shape === 'phone'} />}
       {parts.includes('net') && <div className="netbox"><Press aria-label="See the scramble larger" disabled={!scramble} onClick={() => open({ kind: 'net' })}><Net event={event} scramble={scramble?.scr ?? ''} /></Press></div>}
     </aside>
   )
@@ -212,7 +219,7 @@ export function Timer({ shape, size }: { shape: Shape; size: string }) {
     <section className="timer" aria-label="Timer">
       <div className="stage" ref={stage}>
         <div className="scramble">
-          <p className={long ? 'long' : undefined}>{scramble ? <Scramble text={scramble.scr} /> : <span className="quiet">Mixing {s.training ? 'a case' : eventBy(event).name}…</span>}</p>
+          <p className={long ? 'long' : undefined} key={scramble?.scr}>{scramble ? <Scramble text={scramble.scr} /> : <span className="quiet">Mixing {s.training ? 'a case' : eventBy(event).name}…</span>}</p>
           <div className="steps">
             <Press className="tool" aria-label="Previous scramble" onClick={() => step(-1)}><I n="prev" /></Press>
             <Press className="tool" aria-label="Skip this scramble" onClick={() => step(1)}><span>Skip</span><I n="next" /></Press>

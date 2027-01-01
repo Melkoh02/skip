@@ -4,7 +4,7 @@
  */
 import { Book } from './model/book'
 import { newId, type CaseInfo, type Change, type Option, type Session, type TrainingSet } from './model/types'
-import { get, set, shelf, USUAL, useSkip, type Options } from './store'
+import { get, notify, set, shelf, USUAL, useSkip, type Options } from './store'
 import { clearAll, getKnown, loadAll, setKnown, storeChanges } from './sync/local'
 
 let line: Promise<unknown> = Promise.resolve()
@@ -54,17 +54,37 @@ export async function startKeeping() {
   set({ ready: true })
 }
 
+/** What couldn't be stored, newest version of each. It is tried again after every change. */
+const owed = new Map<string, Change>()
+const keyOf = ({ kind, id }: Change) => `${kind} ${id}`
+/** Leaving now would lose something. */
+const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+
+async function store(changes: Change[]) {
+  for (const change of changes) owed.set(keyOf(change), change)
+  // By themselves first: one more solve may still fit where a large import didn't.
+  await storeChanges(changes)
+  for (const change of changes) owed.delete(keyOf(change))
+  if (owed.size) await storeChanges([...owed.values()])
+  owed.clear()
+}
+
 /** Shows and stores changes. */
 export function keep(changes: Change[]) {
   if (!changes.length) return
   show(changes)
-  line = line.then(() => storeChanges(changes)).then(() => {
+  line = line.then(() => store(changes)).then(() => {
     if (get().trouble) set({ trouble: '' })
+    globalThis.removeEventListener?.('beforeunload', warn)
     askToStay()
     onEdit()
   }).catch((error) => {
     console.error(error)
-    set({ trouble: 'Your last changes couldn’t be kept. The device may be full. Save a copy.' })
+    const trouble = 'Some changes aren’t stored. The device may be full. Save a copy before you close Skip.'
+    // The timer page isn't always what is open.
+    if (get().trouble !== trouble) notify(trouble)
+    set({ trouble })
+    globalThis.addEventListener?.('beforeunload', warn)
   })
 }
 /** Resolves once everything so far is stored. */
@@ -72,6 +92,7 @@ export const flush = () => line
 
 /** Takes in what other devices changed. It is stored already. */
 export function receive(changes: Change[]) {
+  for (const change of changes) owed.delete(keyOf(change))
   shelf.book.read(changes)
   show(changes)
   void getKnown('offset').then((known) => { offset = known ?? 0 })
@@ -81,6 +102,7 @@ export function receive(changes: Change[]) {
 export async function wipe() {
   await flush()
   await clearAll()
+  owed.clear()
   useSkip.setState({ training: null, picked: null, result: null, sheets: get().sheets.filter(({ kind }) => kind === 'account'), event: '333', session: '333' })
   await read()
 }

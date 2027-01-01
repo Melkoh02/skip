@@ -3,7 +3,7 @@
   --ground: #1b1b1b; --well: #121212; --raised: #292929; --hover: #353535; --line: #2b2b2b;
   --ink: #f2f2f2; --quiet: #a6a6a6; --late: #f2a08c; --go: #79cf9f;
   --white: #f4f4f2; --yellow: #f0c64a; --green: #58b981; --blue: #5a9be6; --red: #e0635c; --orange: #ee9546;
-  --spring: cubic-bezier(.3, 1.45, .5, 1); --out: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.3, 1.45, .5, 1); --out: cubic-bezier(.2, .8, .2, 1); --in: cubic-bezier(.5, 0, .9, .5);
   --tap: 36px;
 }
 :root[data-touch] { --tap: 44px; }
@@ -18,7 +18,7 @@ input::placeholder { color: #8f8f8f; opacity: 1; }
 input:focus-visible { outline: 0; }
 svg { fill: none; }
 button:disabled { cursor: default; }
-.primary:disabled { opacity: .4; }
+:is(.primary, .soft, .tool):disabled { opacity: .4; }
 .drawn { display: contents; }
 .drawn svg { display: block; }
 .tiny .arrows { display: none; }
@@ -63,6 +63,9 @@ kbd { font: inherit; font-size: 12px; min-width: 20px; height: 20px; padding: 0 
 .tools { grid-area: tools; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 10px 12px; }
 .tools .tool { position: relative; }
 .tools .tool i { position: absolute; right: 7px; top: 7px; width: 8px; height: 8px; border-radius: 4px; background: var(--yellow); box-shadow: 0 0 0 2px var(--ground); }
+/* Not for the blink of an eye that most syncing takes. */
+.tool[data-busy] .i { animation: busy 1.4s ease-in-out .8s infinite; }
+@keyframes busy { 50% { translate: 0 -2.5px; opacity: .45; } }
 .find kbd { margin-left: 2px; }
 main { grid-area: main; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative; background: var(--well); overflow: hidden; }
 main > section { grid-area: 1 / 1; }
@@ -139,7 +142,7 @@ main > section { grid-area: 1 / 1; }
 .list { overflow: auto; scrollbar-width: thin; scrollbar-color: #444 transparent; padding: 6px 10px; }
 .list li { display: flex; align-items: center; border-radius: 8px; }
 .list .open { flex: 1; min-height: max(34px, calc(var(--tap) - 4px)); display: flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; border-radius: 8px; }
-.list .n { width: 40px; flex: none; color: #8f8f8f; font-size: 13px; font-variant-numeric: tabular-nums; }
+.list .n { width: calc(var(--digits, 3) * 1ch + 4px); min-width: 28px; flex: none; color: #8f8f8f; font-size: 13px; font-variant-numeric: tabular-nums; }
 .list .open b { font-size: 16px; font-weight: 550; font-variant-numeric: tabular-nums; }
 .list .open small { flex: 1; color: var(--quiet); font-size: 13px; display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; }
 .list .open small svg { width: 22px; height: 22px; flex: none; }
@@ -154,7 +157,20 @@ main > section { grid-area: 1 / 1; }
 .list .act[aria-pressed=true] { color: var(--late); }
 @media (hover: hover) { .list li:hover { background: var(--raised); } .list li:hover .act:not([aria-pressed=true]) { color: #cfcfcf; } .list li .act:hover { background: #444; color: #fff; } }
 .list .best b { color: var(--yellow); }
-.list .end { height: 1px; }
+/* Every solve of a session, and what finds them. */
+.history { display: flex; flex-direction: column; }
+.history .list { flex: 1; }
+.finding { display: grid; gap: 8px; padding: 12px 12px 8px; }
+.finding .field { padding: 0 4px 0 12px; min-height: 40px; background: var(--well); }
+.finding .field input { height: 40px; font-size: 15px; }
+:root[data-touch] .finding .field input { font-size: 16px; }
+.finding .field > .i { color: var(--quiet); }
+.finding .field .tool { height: 34px; min-width: 34px; }
+.finding .seg button { flex: 1; }
+.turn { display: grid; transition: rotate .3s var(--spring); }
+.turn .i { width: 14px; height: 14px; }
+.turn[data-up] { rotate: 180deg; }
+.found { padding: 2px 22px 6px; font-size: 13px; }
 .netbox { padding: 12px 20px 20px; display: grid; place-items: center; }
 .netbox button { width: 100%; border-radius: 8px; }
 .net { display: block; width: 100%; height: auto; max-height: 100%; }
@@ -205,7 +221,6 @@ main > section { grid-area: 1 / 1; }
 [data-shape=side] .clock { bottom: 64px; }
 [data-shape=side] .netbox { grid-area: 2 / 2; padding: 12px 16px 12px 6px; }
 [data-shape=side] .rail .list { grid-area: 2 / 1; }
-[data-shape=side] .rail .list .n { width: 30px; }
 [data-shape=side] .rail:not(:has(.netbox)) .list, [data-shape=side] .rail:not(:has(.list)) .netbox { grid-column: 1 / -1; }
 [data-shape=side] .rail:not(:has(.list)) .net { max-height: 170px; }
 /* A short one leaves the time more room. */
@@ -234,7 +249,6 @@ main > section { grid-area: 1 / 1; }
 [data-shape=phone] .rail[data-only=net] { justify-content: center; }
 [data-shape=phone] .rail .list { order: 2; flex: 1; padding: 0; overflow: hidden; }
 [data-shape=phone] .rail .list ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; }
-[data-shape=phone] .rail .list li:nth-child(n + 7) { display: none; }
 [data-shape=phone] .rail .list .open { justify-content: center; min-height: 36px; padding: 0; }
 [data-shape=phone] .rail .list :is(small, .n, .act, .dot[data-none]) { display: none; }
 [data-shape=phone] .scramble { padding: 14px 18px 0; }
@@ -326,7 +340,8 @@ main > section { grid-area: 1 / 1; }
 /* ---- Times and Algorithms ---- */
 .sheetpage { overflow: auto; scrollbar-width: thin; scrollbar-color: #444 transparent; }
 .times { display: grid; grid-template: auto minmax(0, 1fr) / 300px minmax(0, 1fr); overflow: hidden; }
-.times .list { grid-area: 1 / 1 / 3 / 2; background: var(--ground); border-right: 1px solid #0d0d0d; padding: 10px; }
+.times .history { grid-area: 1 / 1 / 3 / 2; background: var(--ground); border-right: 1px solid #0d0d0d; }
+.times .list { padding: 4px 10px 10px; }
 .times .figures, .times .graphs { grid-column: 2; }
 .times .figures { padding: 22px 28px 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 960px; }
 .figures button { padding: 6px 4px 6px 0; border-radius: 9px; display: grid; line-height: 1.25; text-align: left; }
@@ -348,7 +363,12 @@ main > section { grid-area: 1 / 1; }
 .offer .skip { width: 40px; height: 45px; }
 
 [data-shape=tall] .times, [data-shape=side] .times, [data-shape=phone] .times { display: block; overflow: auto; }
-:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .times .list { border: 0; overflow: visible; background: none; padding: 0 12px 40px; }
+:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .times .history { display: block; border: 0; background: none; }
+:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .times .list { overflow: visible; padding: 0 12px 40px; }
+/* Stays in sight while the solves go by. */
+:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .finding { position: sticky; top: 0; z-index: 2; background: var(--well); grid-template-columns: minmax(0, 1fr) auto; padding-inline: 18px; }
+:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .finding .field { background: var(--raised); }
+:is([data-shape=side], [data-shape=phone]) .finding { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; }
 :is([data-shape=tall], [data-shape=side], [data-shape=phone]) .graphs { overflow: visible; padding-bottom: 20px; }
 :is([data-shape=side], [data-shape=phone], [data-shape=flat]) .graphs { grid-template-columns: minmax(0, 1fr); }
 :is([data-shape=side], [data-shape=phone]) .graphs { padding-inline: 18px; }
@@ -410,17 +430,19 @@ main > section { grid-area: 1 / 1; }
 [data-shape=flat] .algs .head { padding: 8px 0; }
 
 /* ---- Sheets ---- */
-dialog { color: inherit; border: 0; padding: 0; background: #232323; }
-dialog::backdrop { background: #000a; animation: fade .2s; }
+dialog, .leaving { color: inherit; border: 0; padding: 0; background: #232323; }
+/* What lights up has to stand out from a lighter ground. */
+:is(dialog, .leaving):not(.toast) { --raised: #353535; --hover: #404040; }
+:is(dialog, .leaving:not(.toast))::backdrop { background: #000a; animation: fade .2s; }
 @keyframes fade { from { opacity: 0; } }
 .sheet { margin: auto; width: min(560px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 32px)); border-radius: 18px; box-shadow: 0 24px 80px #000a; overflow: hidden; }
 .sheet.wider { width: min(820px, calc(100vw - 32px)); }
-.sheet[open] { display: flex; flex-direction: column; animation: rise .32s var(--spring); }
+.sheet[open] { display: flex; flex-direction: column; animation: rise .36s var(--spring); }
 @keyframes rise { from { translate: 0 18px; opacity: 0; } }
 .sheet > header { display: flex; align-items: center; gap: 10px; padding: 14px 12px 8px 22px; }
 .sheet > header h2 { flex: 1; font-size: 18px; }
 .sheet .in { overflow: auto; padding: 4px 22px 24px; scrollbar-width: thin; scrollbar-color: #555 transparent; }
-[data-shape=phone] ~ .sheet, [data-shape=side] ~ .sheet { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: 90dvh; padding-bottom: env(safe-area-inset-bottom); }
+[data-shape=phone] ~ .sheet, [data-shape=side] ~ .sheet { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: 90dvh; padding-bottom: env(safe-area-inset-bottom); animation: lift .36s var(--out); }
 .in section + section { margin-top: 24px; }
 .in h3 { font-size: 14px; font-weight: 400; color: var(--quiet); margin-bottom: 9px; }
 .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(112px, 30%), 1fr)); gap: 6px; }
@@ -434,6 +456,14 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 .pickrows .box .i { width: 15px; height: 15px; stroke-width: 3; stroke: #111; scale: 0; transition: scale .25s var(--spring); }
 .pickrows [aria-checked=true] .box { background: var(--ink); box-shadow: none; }
 .pickrows [aria-checked=true] .box .i { scale: 1; }
+/* One of a file's sessions, and where it goes. */
+.goes { border-radius: 10px; background: #2e2e2e; }
+.goes > button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 7px 14px; border-radius: 10px; }
+.goes > button > span:not(.num) { flex: 1; line-height: 1.35; }
+.goes label { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 8px 8px 48px; }
+.goes label > span { color: var(--quiet); white-space: nowrap; }
+.goes select { flex: 1; min-height: var(--tap); padding: 0 38px 0 12px; border: 0; border-radius: 8px; background: #1a1a1a; color: var(--ink); font: inherit; font-weight: 550; text-overflow: ellipsis; appearance: none; cursor: pointer; transition: background-color .14s; }
+.goes label .i { position: absolute; right: 20px; width: 14px; height: 14px; pointer-events: none; color: var(--quiet); }
 .rows li { list-style: none; }
 .rows small { display: block; color: var(--quiet); font-size: 13px; }
 .rows button[aria-pressed=true] { background: #474747; }
@@ -551,7 +581,7 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 
 /* ---- The bar ---- */
 .large { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: none; outline: 0; }
-.large::backdrop { background: #111111f7; }
+.large.large::backdrop { background: #111111f7; }
 .large[open] { animation: grow .28s var(--spring); }
 .large button { width: 100%; height: 100%; display: grid; place-items: center; cursor: zoom-out; }
 .large .drawn { display: grid; place-items: center; }
@@ -575,7 +605,7 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 .bar li strong { font-size: 17px; font-variant-numeric: tabular-nums; }
 .bar p { padding: 4px 20px 20px; color: var(--quiet); font-size: 15px; }
 [data-shape=phone] ~ .bar { margin: auto 0 0; width: 100vw; max-width: none; border-radius: 18px 18px 0 0; }
-[data-shape=phone] ~ .bar[open] { display: flex; flex-direction: column-reverse; animation: rise .3s var(--spring); }
+[data-shape=phone] ~ .bar[open] { display: flex; flex-direction: column-reverse; animation: lift .36s var(--out); }
 /* Last in the page, so on top here. */
 .bar .handle { display: none; }
 [data-shape=phone] ~ .bar .handle { display: grid; place-items: center; height: 36px; flex: none; touch-action: none; }
@@ -586,7 +616,7 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 [data-shape=flat] ~ .bar { margin-top: 8px; }
 [data-shape=flat] ~ .bar ul { max-height: 250px; }
 
-.toast { position: fixed; inset: auto auto 24px 50%; margin: 0; border: 0; color: inherit; width: max-content; translate: -50%; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; min-height: 48px; border-radius: 12px; background: #3a3a3a; box-shadow: 0 10px 30px #0008; animation: rise .3s var(--spring); }
+.toast { position: fixed; inset: auto auto 24px 50%; margin: 0; border: 0; color: inherit; width: max-content; translate: -50%; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; min-height: 48px; border-radius: 12px; background: #3a3a3a; box-shadow: 0 10px 30px #0008; animation: told .36s var(--spring); }
 .toast span { padding-right: 12px; }
 .toast .soft { background: #525252; }
 [data-shape=phone] ~ .toast { bottom: 84px; }
@@ -636,6 +666,88 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 .taken h2 { font-size: 24px; letter-spacing: -.01em; }
 .taken p { color: #d0d0d0; font-size: 16px; max-width: 40ch; }
 .times > .taken { position: static; grid-column: 1 / -1; grid-row: 1 / 3; min-height: 100%; }
+
+/* ---- Motion ---- */
+/* In: fast at first, and a little too far. Out: shorter, and faster as it goes. Nothing here makes the timer wait. */
+@keyframes lift { from { translate: 0 100%; } }
+@keyframes told { from { translate: -50% 24px; opacity: 0; } }
+@keyframes page { from { translate: 0 10px; opacity: 0; } }
+@keyframes aside { from { translate: var(--from) 0; opacity: 0; } }
+@keyframes pop { from { scale: .7; opacity: 0; } }
+@keyframes sink { to { translate: 0 14px; opacity: 0; } }
+@keyframes lower { to { translate: 0 100%; } }
+@keyframes hush { to { translate: -50% 20px; opacity: 0; } }
+@keyframes shrink { to { scale: .88; opacity: 0; } }
+@keyframes dim { to { opacity: 0; } }
+.leaving { pointer-events: none; }
+.leaving.leaving { animation: sink .16s var(--in) forwards; }
+.leaving.leaving:not(.toast)::backdrop { pointer-events: none; animation: dim .2s var(--in) forwards; }
+:is([data-shape=phone], [data-shape=side]) ~ .leaving.sheet, [data-shape=phone] ~ .leaving.bar { animation: lower .2s var(--in) forwards; }
+.leaving.large { animation-name: shrink; }
+.leaving.toast { animation-name: hush; }
+main > section { animation: page .3s var(--out); }
+.tray { animation: told .4s var(--spring) .06s backwards; }
+:is([data-shape=side], [data-shape=phone]) .tray { animation-name: page; }
+.check { animation: page .3s var(--out); }
+.in[data-way] { --from: 22px; animation: aside .28s var(--out); }
+.in[data-way=back] { --from: -22px; }
+.scramble p { animation: page .26s var(--out); }
+.rail .list li[data-new] { animation: drop .36s var(--spring); }
+.say .skip { animation: pop .36s var(--spring); }
+@starting-style { .bars i { width: 0; } }
+.bars i { transition-duration: .6s; }
+
+/* ---- What can be pressed ---- */
+button { transition: background-color .14s, color .14s, opacity .14s, box-shadow .14s, scale .3s var(--spring); }
+/* Small things give way more than wide ones. */
+:is(.tool, .primary, .soft, .after button, .stats button, .what, .chips button, .events button, .tiles button, .mini, .avg td button, .figures button, .parts > div button, .act):active:not(:disabled) { scale: .94; transition-duration: .08s; }
+:is(.rows > button, .goes > button, .ofcase, .netbox button, .case > button:first-child):active { scale: .98; transition-duration: .08s; }
+:is(.colours, .after) .cross:active i, .tick:active i { scale: .85; transition-duration: .08s; }
+.switch:active::after { width: 24px; }
+.switch[aria-checked=true]:active::after { translate: 12px; }
+.switch::after { transition: translate .3s var(--spring), width .2s var(--out); }
+.mini { transition: background-color .14s, box-shadow .14s, scale .3s var(--spring); }
+@media (hover: hover) {
+  button:disabled:hover { background: none; }
+  .primary:disabled:hover { background: var(--ink); }
+  .soft:disabled:hover, .tiles button:disabled:hover { background: #2e2e2e; }
+  :is(.seg, .places) button:not([aria-pressed=true], [aria-current=page]):hover { color: #fff; background: #ffffff12; }
+  [data-shape=phone] .places button:not([aria-current=page]):hover { background: none; }
+  .chips button:not([aria-pressed=true]):hover { background: #2c2c2c; color: #fff; }
+  .in .chips button:not([aria-pressed=true]):hover { background: #3a3a3a; }
+  .events button[aria-pressed=true]:hover { background: #fff; }
+  .mini:hover { background: var(--hover); }
+  .mini.add:hover { background: #ffffff0d; }
+  .pickgrid .mini:hover, .rows > button:not([aria-pressed=true]):hover, .ofcase:hover { background: #3a3a3a; }
+  :is(.solve, .in .acts, .lead-time, .account, .setrow) .soft:not(:disabled):hover { background: #424242; }
+  .set .next .soft:hover { background: #555; }
+  .goes > button:hover { background: #3a3a3a; }
+  .goes select:hover { background: #111; }
+  .toast .soft:hover { background: #636363; }
+  .figures button:not(:disabled):hover { background: var(--ground); box-shadow: 0 0 0 6px var(--ground); }
+  .netbox button:hover { background: #ffffff0a; box-shadow: 0 0 0 6px #ffffff0a; }
+  .avglist button:hover b { color: #fff; }
+  .avglist button { border-radius: 7px; }
+  .avglist button:hover { background: var(--raised); box-shadow: 0 0 0 1px var(--raised), -8px 0 0 var(--raised), 8px 0 0 var(--raised); }
+  .tick:hover i { box-shadow: inset 0 0 0 1.75px #b5b5b5; }
+  .tick[aria-checked=true]:hover i { background: #fff; box-shadow: none; }
+  :is(.colours, .after) .cross:hover { background: none; }
+  :is(.colours, .after) .cross:not([aria-pressed=true]):hover i { scale: 1.15; }
+  .switch:hover { background: #555; }
+  .switch[aria-checked=true]:hover { background: #48ad76; }
+  .bar li button:not([aria-selected=true]):hover { background: #2d2d2d; }
+  .handle:hover i { background: #8a8a8a; }
+  [data-shape=phone] ~ .bar form .tool:hover { background: #4a4a4a; }
+  :is(.account .links, .foot) button:not(.soft, .primary, .tool):hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  .unbare:hover { color: var(--ink); }
+}
+/* One highlight that slides to what you pick. Older browsers show it there at once. */
+@supports (anchor-scope: --on) {
+  .seg, .places { position: relative; isolation: isolate; anchor-scope: --on; }
+  :is(.seg, .places) button:is([aria-pressed=true], [aria-current=page]) { anchor-name: --on; background: none; }
+  :is(.seg, .places)::before { content: ''; position: absolute; z-index: -1; position-anchor: --on; inset: anchor(top) anchor(right) anchor(bottom) anchor(left); border-radius: 7px; background: #3a3a3a; transition: inset .34s var(--spring); }
+  [data-shape=phone] .places::before { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; } }
 dialog:focus-visible { outline: 0; }
 .i:has(.dots-more) { stroke-width: 3.2; }
