@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2027-01-01
+
+### Fixed
+
+- An edit made after the device's clock had been ahead could stay on that device and never sync. Edits that got stuck this way are sent after updating
+
 ## [1.0.0] - 2027-01-01
 
 The first release.
@@ -20,4 +26,5 @@ The first release.
 - An optional account, by email or Google, that syncs between devices
 - Works without a connection, and installs as an app
 
+[1.0.1]: https://github.com/Melkoh02/skip/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Melkoh02/skip/releases/tag/v1.0.0
