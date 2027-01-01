@@ -141,6 +141,11 @@ export const applyDocs = (docs: SyncDoc[], cursor?: number) =>
           continue
         }
       }
+      // Edited here on top of that version, so this one is newer, whatever the clock said when.
+      if (row?.dirty && row.editedAt <= doc.editedAt && row.seen?.includes(doc.editedAt) && text !== doc.data) {
+        rows.put({ ...row, editedAt: doc.editedAt + 1 })
+        continue
+      }
       // At the very same moment, what the account has wins, so every device ends up with the same.
       if (row && (row.editedAt > doc.editedAt || (row.editedAt === doc.editedAt && text === doc.data))) {
         // Sent before, but the answer never came.
