@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { addSession, addToTraining, pickedFor, removeSession, removeSet, renameSession, renameSet, setCases, setEvent, setMine, setOption, setSession, setState, train, trainOne } from '../actions'
+import { addSession, addToTraining, moveSession, pickedFor, removeSession, removeSet, renameSession, renameSet, setCases, setEvent, setMine, setOption, setSession, setState, train, trainOne } from '../actions'
 import { algOf, caseTimes, infoOf, speedOf, STATES } from '../cases'
 import { caseBy, casesOf } from '../cube/cases'
 import { moves, solvesCase } from '../cube/cube'
@@ -56,6 +56,8 @@ function Name({ sheet }: { sheet: Extract<Sheet, { kind: 'name' }> }) {
     </form>
   )
 }
+/** Picks a session. */
+const Into = ({ label, value, onPick, children }: { label: string; value: string; onPick: (id: string) => void; children: ReactNode }) => <label className="into"><select aria-label={label} value={value} onChange={(e) => onPick(e.target.value)}>{children}</select><I n="down" /></label>
 /** Another name, or gone. */
 function Rename({ name, rename, remove, button }: { name: string; rename: (name: string) => void; remove: () => void; button: string }) {
   const [text, setText] = useState(name)
@@ -64,6 +66,21 @@ function Rename({ name, rename, remove, button }: { name: string; rename: (name:
       <label className="field"><input value={text} maxLength={40} autoComplete="off" aria-label="Name" onChange={(e) => setText(e.target.value)} /></label>
       <div className="acts"><button className="primary">Save</button><span className="push" /><Press className="tool" onClick={remove}><I n="bin" />{button}</Press></div>
     </form>
+  )
+}
+
+/** All of its solves, to another session of this event. */
+function Move({ id, count }: { id: string; count: number }) {
+  const s = useSkip(), others = sessionsOf(eventOf(id), s).filter((one) => one.id !== id), [to, setTo] = useState(others[0]?.id ?? '')
+  if (!count || !others.length) return null
+  return (
+    <section className="moving">
+      <h3>Move {count === 1 ? 'its solve' : `all ${number(count)} solves`} to another session</h3>
+      <div className="move">
+        <Into label="Move to" value={to} onPick={setTo}>{others.map((one) => <option key={one.id} value={one.id}>{one.name}{one.count > 0 && ` (${number(one.count)})`}</option>)}</Into>
+        <Press className="soft" onClick={() => moveSession(id, to)}>Move</Press>
+      </div>
+    </section>
   )
 }
 
@@ -206,14 +223,13 @@ function Import({ found }: { found: Incoming }) {
               <div className="goes" key={session}>
                 {check}
                 {on && (
-                  <label>
+                  <div className="where">
                     <span>Add to</span>
-                    <select value={places[session] ?? session} onChange={(e) => setPlaces({ ...places, [session]: e.target.value })}>
+                    <Into label={`Add ${eventNameOf(session)} ${name} to`} value={places[session] ?? session} onPick={(id) => setPlaces({ ...places, [session]: id })}>
                       {isNew && <option value={session}>New session, {name}</option>}
                       {sessionsOf(eventOf(session)).map((one) => <option key={one.id} value={one.id}>{one.name}{one.count > 0 && ` (${number(one.count)})`}</option>)}
-                    </select>
-                    <I n="down" />
-                  </label>
+                    </Into>
+                  </div>
                 )}
               </div>
             )
@@ -247,7 +263,7 @@ function content(sheet: Exclude<Sheet, { kind: 'net' }>): { title: string; body:
     case 'name': return { title: sheet.title, body: <Name sheet={sheet} /> }
     case 'session': {
       const count = sessionsOf(eventOf(sheet.id)).find(({ id }) => id === sheet.id)?.count ?? 0, kept = s.sessions.some(({ id }) => id === sheet.id)
-      return { title: nameOf(sheet.id), body: <Rename name={nameOf(sheet.id)} rename={(name) => renameSession(sheet.id, name)} remove={() => { if (kept || count) removeSession(sheet.id); else back() }} button={count ? `Delete with its ${number(count)} ${count === 1 ? 'solve' : 'solves'}` : 'Delete'} /> }
+      return { title: nameOf(sheet.id), body: <><Rename name={nameOf(sheet.id)} rename={(name) => renameSession(sheet.id, name)} remove={() => { if (kept || count) removeSession(sheet.id); else back() }} button={count ? `Delete with its ${number(count)} ${count === 1 ? 'solve' : 'solves'}` : 'Delete'} /><Move id={sheet.id} count={count} /></> }
     }
     case 'set': { const name = s.sets.find(({ id }) => id === sheet.id)?.name ?? ''; return { title: name, body: <Rename name={name} rename={(next) => renameSet(sheet.id, next)} remove={() => removeSet(sheet.id)} button="Delete this set" /> } }
   }
