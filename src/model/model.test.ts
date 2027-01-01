@@ -146,6 +146,19 @@ describe('files', () => {
     expect(new Set(first.map(({ id }) => id)).size).toBe(4)
     expect(readFile(file, { ...here, solves: first }).groups.map((group) => [group.solves.length, group.here])).toEqual([[0, 1], [0, 3]])
   })
+  it('reads what SolveArena keeps', () => {
+    const at = 1767225600_123, row = (id: string, more: object) => ({ id, time: 12340, penalty: 'none', scramble: "R U R'", event: '333', date: at, crossColor: 'w', ...more })
+    const text = JSON.stringify([row('b', { date: at + 9000, penalty: '+2', crossColor: 'y', online: true }), row('a', {}), row('c', { event: '222', penalty: 'DNF', scramble: 'Error generating scramble' }), row('d', { event: 'magic' }), row('e', { time: null }), null])
+    const { from, groups } = readFile(text, { ...here, sessions: [], solves: [] })
+    expect(from).toBe('SolveArena')
+    expect(groups.map(({ session, name, isNew }) => [session, name, isNew])).toEqual([['333:solvearena', 'SolveArena', true], ['222:solvearena', 'SolveArena', true]])
+    expect(groups[0].solves.map(({ at, ms, p, scr, cross }) => [at, ms, p, scr, cross])).toEqual([[at, 12340, '', "R U R'", 'w'], [at + 9000, 12340, '+2', "R U R'", 'y']])
+    expect(groups[1].solves[0]).toMatchObject({ p: 'dnf', scr: '' })
+    expect(groups[1].solves[0].cross).toBeUndefined()
+    // The same file again adds nothing.
+    const again = readFile(text, { ...here, sessions: [], solves: groups.flatMap(({ solves }) => solves) })
+    expect(again.groups.map(({ solves, here }) => [solves.length, here])).toEqual([[0, 2], [0, 1]])
+  })
   it('goes to csTimer and back', () => {
     const { groups } = readFile(file, here)
     const back = readFile(toCsTimer(groups.map(({ session, name, solves }) => ({ id: session, name, solves }))), here)
@@ -159,7 +172,7 @@ describe('files', () => {
     expect(found.items).toEqual(items)
   })
   it('says no to anything else', () => {
-    for (const text of ['hello', '{}', '[]', 'null', '{"app":"step"}']) expect(() => readFile(text, here)).toThrow('isn’t from csTimer or Skip')
+    for (const text of ['hello', '{}', '[]', 'null', '{"app":"step"}']) expect(() => readFile(text, here)).toThrow('isn’t from csTimer, SolveArena or Skip')
     expect(() => readFile('{"app":"skip","format":9}', here)).toThrow('newer')
   })
 })
