@@ -143,14 +143,15 @@ function Rail({ shape }: { shape: Shape }) {
 function usePresses(stage: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => onHost((where) => {
     const quit = new AbortController(), options = { capture: true, signal: quit.signal }, fingers = new Set<number>()
-    let from: [number, number] | null = null, stopping = false
+    let from: [number, number] | null = null, stoppingUntil = 0
     const phase = () => useClock.getState().phase
     where.addEventListener('pointerdown', (e) => {
       const s = get()
       // While solving, anywhere stops it. The scramble is there to select and copy.
       const on = e.target as HTMLElement, mouse = e.pointerType === 'mouse'
       // A second hand lands a moment after the first.
-      stopping = (phase() === 'solving' && !(mouse && !s.options.mouse)) || (stopping && isQuiet(e.timeStamp))
+      const stops = (phase() === 'solving' && !(mouse && !s.options.mouse)) || (stoppingUntil > 0 && isQuiet(e.timeStamp))
+      stoppingUntil = stops ? Infinity : 0
       if (mouse && !s.options.mouse) return
       if (phase() === 'solving') { e.preventDefault(); return stop(e.timeStamp) }
       if (s.page !== 'timer' || s.check || s.sheets.length || s.bar !== null || e.button || !stage.current?.contains(on) || on.closest('button, .scramble')) return
@@ -159,10 +160,10 @@ function usePresses(stage: React.RefObject<HTMLDivElement | null>) {
       if (s.hands === 'two' && fingers.size < 2 && e.pointerType === 'touch') return
       if (!isQuiet(e.timeStamp)) press(e.timeStamp)
     }, options)
-    const up = (e: PointerEvent) => { if (fingers.delete(e.pointerId) || phase() === 'ready') release(e.timeStamp); from = null }
+    const up = (e: PointerEvent) => { if (stoppingUntil) stoppingUntil = e.timeStamp + 300; if (fingers.delete(e.pointerId) || phase() === 'ready') release(e.timeStamp); from = null }
     where.addEventListener('pointerup', up, options)
-    // The buttons for the solve show up under the finger that stopped it, and it would press them. Keys have no detail.
-    where.addEventListener('click', (e) => { if (stopping && e.detail) { e.preventDefault(); e.stopPropagation() } }, options)
+    // The buttons for the solve show up under the finger that stopped it, and it would press them.
+    where.addEventListener('click', (e) => { if (e.timeStamp < stoppingUntil) { e.preventDefault(); e.stopPropagation() } }, options)
     where.addEventListener('pointercancel', (e) => { fingers.delete(e.pointerId); letGo(); from = null }, options)
     where.addEventListener('pointermove', (e) => {
       if (!from || !fingers.size) return
