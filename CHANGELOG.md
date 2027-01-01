@@ -2,6 +2,30 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2027-01-01
+
+### Added
+
+- Choose which session imported solves go to. Without a choice they still get a session of their own
+- Find solves on the Times page by time, number, date, penalty, comment, case, cross colour or moves of the scramble, and sort them by date or time
+- Search also brings up solves of the current session
+- New 3×3 solves get a usual cross colour once cross colours are on: white, until you change it in the settings
+- The cloud at the top shows when Skip is syncing. Opening it says how far it is or what is wrong, and shows the newest solve on the device
+
+### Changed
+
+- The list on the Times page scrolls straight to any solve, also with tens of thousands
+- A new device opens at the session of your last solve, and shows solves while they come in
+- Everything that can be pressed reacts to the mouse, and sheets, messages and pages move more smoothly
+
+### Fixed
+
+- A first download that was cut off started again from nothing
+- When the device was full, changes that couldn't be stored were forgotten. Skip now keeps trying, and warns before you close it
+- Large uploads could time out on a slow connection
+- Long solve numbers touched the time in narrow windows
+- Messages came in sideways
+
 ## [1.1.0] - 2027-01-01
 
 ### Added
@@ -59,6 +83,7 @@ The first release.
 - An optional account, by email or Google, that syncs between devices
 - Works without a connection, and installs as an app
 
+[1.2.0]: https://github.com/Melkoh02/skip/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Melkoh02/skip/releases/tag/v1.1.0
 [1.0.3]: https://github.com/Melkoh02/skip/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Melkoh02/skip/releases/tag/v1.0.2
