@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Book } from '../model/book'
 import type { Change, Session, Solve, TrainingSet } from '../model/types'
-import type { SyncStatus } from './engine'
+import { RefusedError, type Cloud, type SyncStatus } from './engine'
 import { FakeCloud } from './fake-cloud'
 
 type Local = typeof import('./local')
@@ -12,12 +12,19 @@ async function device(cloud: FakeCloud, name: string) {
   vi.resetModules()
   const store = new IDBFactory()
   vi.stubGlobal('indexedDB', store)
-  const local: Local = await import('./local'), { SyncEngine } = await import('./engine')
+  const local: Local = await import('./local'), engineCode = await import('./engine')
   await local.pendingCount()
   let book = new Book(name)
   const items = new Map<string, Change>(), statuses: SyncStatus[] = []
   const show = (changes: Change[]) => { book.read(changes); for (const change of changes) if (change.item) items.set(`${change.kind} ${change.id}`, change); else items.delete(`${change.kind} ${change.id}`) }
-  const make = () => new SyncEngine(cloud, show, (status) => statuses.push(status))
+  // Each device has its own copy of the code, so it only knows its own kind of refusal.
+  const reached: Cloud = {
+    fetchSince: (cursor) => cloud.fetchSince(cursor),
+    commit: (docs) => cloud.commit(docs).catch((error) => { throw error instanceof RefusedError ? new engineCode.RefusedError(error.message) : error }),
+    listen: (...given) => cloud.listen(...given),
+    clockOffset: () => cloud.clockOffset(),
+  }
+  const make = () => new engineCode.SyncEngine(reached, show, (status) => statuses.push(status))
   let engine = make()
   const one = {
     local, statuses, skew: 0,
@@ -190,12 +197,62 @@ it('brings 50,000 solves to a new device', async () => {
   expect([...cloud.records.values()].filter(({ updatedAt }) => !before.includes(updatedAt))).toHaveLength(1)
 }, 30_000)
 
+const named = (name: string): Change => ({ kind: 'sessions', id: '333:q', item: { id: '333:q', event: '333', name, order: 1 } })
+const nameOn = (one: { item: <T>(key: string) => T | undefined }) => one.item<Session>('sessions 333:q')?.name
+
+// The second: the account got so much since that the device no longer hears about its own edit.
+it.each([0, 120_000])('sends an edit made after the clock went an hour ahead and back (%i ms later)', async (later) => {
+  const [a, b] = await devices(2)
+  await a.solve('w', 500); await a.keep(named('one')); await a.sync()
+  a.skew = 36e5
+  await a.solve('x', 1000); await a.keep(named('ahead')); await a.sync()
+  cloud.clock += later
+  await b.solve('y', 1500); await b.sync()
+  a.skew = 0
+  await a.restart(); await a.sync(); await a.restart()
+  await a.solve('z', 2000); await a.keep(named('last')); await a.sync()
+  expect(a.statuses.at(-1)).toBe('synced')
+  expect(await a.local.pendingCount()).toBe(0)
+  await b.restart(); await b.sync()
+  for (const one of [a, b]) { await one.reopen(); expect(one.times()).toEqual(['1000', '1500', '2000', '500']); expect(nameOn(one)).toBe('last') }
+})
+
+it('sends an edit that version 1.0.0 brought back to before what it was made on', async () => {
+  const [a, b] = await devices(2)
+  await a.solve('w', 500); await a.sync()
+  a.skew = 36e5
+  await a.solve('x', 1000); await a.sync()
+  a.skew = 0
+  await a.solve('y', 2000); await a.local.correctFuture(Date.now() - 2 * 864e5)
+  await a.restart(); await a.sync(); await b.sync()
+  for (const one of [a, b]) { await one.reopen(); expect(one.times()).toEqual(['1000', '2000', '500']) }
+})
+
+it('does not get stuck on an edit from before the clock was put right', async () => {
+  const [a, b] = await devices(2)
+  await a.keep(named('one')); await b.solve('x', 1000); await a.sync(); await b.sync(); await a.restart()
+  a.skew = 36e5; b.skew = 18e5
+  await a.keep(named('from a')); await b.keep(named('from b')); await b.sync()
+  cloud.clock += 120_000
+  b.skew = 0
+  await b.solve('y', 1500); await b.sync()
+  await a.sync()
+  expect(a.statuses.at(-1)).toBe('synced')
+  expect(await a.local.pendingCount()).toBe(0)
+  await b.restart(); await b.sync()
+  for (const one of [a, b]) { await one.reopen(); expect(nameOn(one)).toBe('from b') }
+})
+
 // Mistakes here only show now and then, so it runs more than once.
 it.each(Array.from({ length: 20 }, (_, i) => i + 1))('ends up the same on three devices, whatever they do, round %i', async () => {
-  const all = await devices(3)
+  const all = await devices(3), own = ['', '', '']
+  const mine = (at: number, name: string): Change => ({ kind: 'sessions', id: `333:own${at}`, item: { id: `333:own${at}`, event: '333', name, order: at } })
   let n = 0
   for (let round = 0; round < 12; round++) {
-    for (const one of all) {
+    for (const [at, one] of all.entries()) {
+      // Clocks are changed, and sometimes put right.
+      if (Math.random() < 0.25) one.skew = Math.random() < 0.5 ? 0 : Math.floor(Math.random() * 36e5)
+      if (Math.random() < 0.5) cloud.clock += 120_000
       for (let i = 0; i < 3; i++) {
         const some = one.solves[Math.floor(Math.random() * one.solves.length)], act = Math.random()
         if (!some || act < 0.5) await one.solve(`s${n++}`, 1000 + n)
@@ -203,12 +260,26 @@ it.each(Array.from({ length: 20 }, (_, i) => i + 1))('ends up the same on three 
         else if (act < 0.85) await one.edit(some.id, { note: `n${n++}` })
         else await one.edit(some.id, { gone: true })
       }
+      if (Math.random() < 0.5) await one.keep(named(`r${round}${at}`))
+      // Nobody else changes this one, so its last name has to stay.
+      if (Math.random() < 0.5) await one.keep(mine(at, own[at] = `own ${round}`))
+      cloud.loseNextAnswer = Math.random() < 0.2
       cloud.online = Math.random() < 0.7
       if (Math.random() < 0.3) await one.restart()
       await one.sync()
       cloud.online = true
     }
   }
+  cloud.loseNextAnswer = false
   await vi.waitFor(async () => { for (const one of all) { await one.restart(); await one.sync() } expect(all[1].times()).toEqual(all[0].times()); expect(all[2].times()).toEqual(all[0].times()) })
-  for (const one of all) { const was = one.times(); await one.reopen(); expect(one.times()).toEqual(was); expect(was.length).toBeGreaterThan(5) }
+  expect(all.flatMap((one) => one.solves).length).toBeGreaterThan(15)
+  const [name, times] = [nameOn(all[0]), all[0].times()]
+  for (const one of all) {
+    expect(one.statuses.at(-1)).toBe('synced')
+    expect(await one.local.pendingCount()).toBe(0)
+    await one.reopen()
+    expect(one.times()).toEqual(times)
+    expect(nameOn(one)).toBe(name)
+    for (const [at, last] of own.entries()) expect(one.item<Session>(`sessions 333:own${at}`)?.name ?? '').toBe(last)
+  }
 })
