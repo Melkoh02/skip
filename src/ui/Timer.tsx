@@ -11,7 +11,7 @@ import { CROSS, eventBy } from '../model/events'
 import type { Case, Solve } from '../model/types'
 import { isShown, railParts } from '../parts'
 import { showAverage } from '../search'
-import { book, eventNow, fresh, get, line, notify, open, set, useSkip } from '../store'
+import { book, eventNow, fresh, get, line, lineId, notify, open, set, useSkip } from '../store'
 import { CasePicture, I, Moves, Press, Scramble, Skip } from './pieces'
 import { Solves } from './Solves'
 
@@ -138,13 +138,13 @@ function TrainingSet() {
 }
 
 function Rail({ shape }: { shape: Shape }) {
-  const parts = railParts(useSkip(), shape), training = useSkip((s) => !!s.training), scramble = useSkip((s) => s.scramble), event = useSkip(eventNow)
+  const parts = railParts(useSkip(), shape), training = useSkip((s) => !!s.training), scramble = useSkip((s) => s.scramble), event = useSkip(eventNow), id = useSkip(lineId)
   if (!parts.length) return null
   return (
     <aside data-only={parts.length === 1 ? parts[0] : undefined} className={training ? 'rail train' : 'rail'} aria-label="This session">
       {parts.includes('set') && <TrainingSet />}
       {parts.includes('avg') && <Table />}
-      {parts.includes('list') && <Solves />}
+      {parts.includes('list') && <Solves key={id} few={shape === 'phone'} />}
       {parts.includes('net') && <div className="netbox"><Press aria-label="See the scramble larger" disabled={!scramble} onClick={() => open({ kind: 'net' })}><Net event={event} scramble={scramble?.scr ?? ''} /></Press></div>}
     </aside>
   )

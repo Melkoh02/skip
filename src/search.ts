@@ -6,7 +6,8 @@ import { CASES } from './cube/cases'
 import { moves, solvesCase } from './cube/cube'
 import { canStayOnTop, stayOnTop } from './host'
 import { clip, rounded, shown } from './model/averages'
-import { get, line, notify, open, pickOf, sessionsOf } from './store'
+import { arranged } from './model/find'
+import { get, line, lineId, notify, open, pickOf, sessionsOf, set } from './store'
 import { EVENTS } from './model/events'
 import { ALL_PARTS, flipBare, flipPart, PARTS } from './parts'
 import { passBy } from './scramble/queue'
@@ -75,6 +76,17 @@ function suggestions(): Hit[] {
   ].filter((hit) => !!hit)
 }
 
+/** Solves of this session that fit: the newest few, and a way to the rest. */
+function solvesLike(text: string): Hit[] {
+  // One letter fits too much.
+  const { solves } = line(), places = /^\D$/.test(text) ? null : arranged(solves, text, 'new')
+  if (!places?.length) return []
+  const day = (at: number) => new Date(at).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' })
+  const some = places.slice(0, 3).map((at): Hit => { const solve = solves[at]; return { name: `Solve ${(at + 1).toLocaleString('en')}`, icon: 'timer', more: [day(solve.at), solve.note].filter(Boolean).join(' · '), answer: shown(solve), go: () => open({ kind: 'solve', id: solve.id }) } })
+  if (places.length > 3) some.push({ name: `See all ${places.length.toLocaleString('en')} solves like this`, icon: 'times', more: 'On the Times page', go: () => { go('times'); set({ find: { line: lineId(), text } }) } })
+  return some
+}
+
 export function search(raw: string): Hit[] {
   const query = plain(raw)
   if (!query) return suggestions()
@@ -83,12 +95,12 @@ export function search(raw: string): Hit[] {
   if (ms) out.push({ name: `Add ${clip(ms)}`, icon: 'plus', more: 'To this session', go: () => { const from = get().scramble; go('timer'); addSolve(ms, '', from); passBy() } })
   const penalty = { '+2': '+2', dnf: 'dnf', ok: '' }[text.toLowerCase()] as '+2' | 'dnf' | '' | undefined
   if (penalty !== undefined && last) out.push({ name: penalty ? `Make it ${text.toUpperCase()}` : 'Make it OK', icon: 'timer', answer: shown(last), more: 'Your last solve', go: () => { if (last.p !== penalty) mark(penalty, last) } })
-  const list = moves(raw)
+  const list = moves(raw), some = solvesLike(text)
   if (isMoves(list)) {
     const found = CASES.find((one) => one.set !== 'F2L' && solvesCase(one, raw)) ?? CASES.find((one) => solvesCase(one, raw))
     if (found) out.push({ name: found.name, more: 'These moves solve it', key: found.key, go: () => open({ kind: 'case', key: found.key, typed: text }) })
     out.push({ name: 'Use as the scramble', icon: 'next', more: text, go: () => takeScramble(list.join(' ')) })
-    return out
+    return [...out, ...some]
   }
   const words = query.split(/\s+/)
   const score = (hit: Hit) => {
@@ -102,5 +114,5 @@ export function search(raw: string): Hit[] {
     }
     return sum
   }
-  return out.concat(everything().map((hit) => ({ hit, points: score(hit) })).filter(({ points }) => points).sort((a, b) => b.points - a.points).slice(0, 8).map(({ hit }) => hit))
+  return out.concat(everything().map((hit) => ({ hit, points: score(hit) })).filter(({ points }) => points).sort((a, b) => b.points - a.points).slice(0, 8).map(({ hit }) => hit), some)
 }
