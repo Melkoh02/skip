@@ -142,7 +142,7 @@ main > section { grid-area: 1 / 1; }
 .list { overflow: auto; scrollbar-width: thin; scrollbar-color: #444 transparent; padding: 6px 10px; }
 .list li { display: flex; align-items: center; border-radius: 8px; }
 .list .open { flex: 1; min-height: max(34px, calc(var(--tap) - 4px)); display: flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; border-radius: 8px; }
-.list .n { width: 40px; flex: none; color: #8f8f8f; font-size: 13px; font-variant-numeric: tabular-nums; }
+.list .n { width: calc(var(--digits, 3) * 1ch + 4px); min-width: 28px; flex: none; color: #8f8f8f; font-size: 13px; font-variant-numeric: tabular-nums; }
 .list .open b { font-size: 16px; font-weight: 550; font-variant-numeric: tabular-nums; }
 .list .open small { flex: 1; color: var(--quiet); font-size: 13px; display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; }
 .list .open small svg { width: 22px; height: 22px; flex: none; }
@@ -157,7 +157,20 @@ main > section { grid-area: 1 / 1; }
 .list .act[aria-pressed=true] { color: var(--late); }
 @media (hover: hover) { .list li:hover { background: var(--raised); } .list li:hover .act:not([aria-pressed=true]) { color: #cfcfcf; } .list li .act:hover { background: #444; color: #fff; } }
 .list .best b { color: var(--yellow); }
-.list .end { height: 1px; }
+/* Every solve of a session, and what finds them. */
+.history { display: flex; flex-direction: column; }
+.history .list { flex: 1; }
+.finding { display: grid; gap: 8px; padding: 12px 12px 8px; }
+.finding .field { padding: 0 4px 0 12px; min-height: 40px; background: var(--well); }
+.finding .field input { height: 40px; font-size: 15px; }
+:root[data-touch] .finding .field input { font-size: 16px; }
+.finding .field > .i { color: var(--quiet); }
+.finding .field .tool { height: 34px; min-width: 34px; }
+.finding .seg button { flex: 1; }
+.turn { display: grid; transition: rotate .3s var(--spring); }
+.turn .i { width: 14px; height: 14px; }
+.turn[data-up] { rotate: 180deg; }
+.found { padding: 2px 22px 6px; font-size: 13px; }
 .netbox { padding: 12px 20px 20px; display: grid; place-items: center; }
 .netbox button { width: 100%; border-radius: 8px; }
 .net { display: block; width: 100%; height: auto; max-height: 100%; }
@@ -208,7 +221,6 @@ main > section { grid-area: 1 / 1; }
 [data-shape=side] .clock { bottom: 64px; }
 [data-shape=side] .netbox { grid-area: 2 / 2; padding: 12px 16px 12px 6px; }
 [data-shape=side] .rail .list { grid-area: 2 / 1; }
-[data-shape=side] .rail .list .n { width: 30px; }
 [data-shape=side] .rail:not(:has(.netbox)) .list, [data-shape=side] .rail:not(:has(.list)) .netbox { grid-column: 1 / -1; }
 [data-shape=side] .rail:not(:has(.list)) .net { max-height: 170px; }
 /* A short one leaves the time more room. */
@@ -237,7 +249,6 @@ main > section { grid-area: 1 / 1; }
 [data-shape=phone] .rail[data-only=net] { justify-content: center; }
 [data-shape=phone] .rail .list { order: 2; flex: 1; padding: 0; overflow: hidden; }
 [data-shape=phone] .rail .list ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; }
-[data-shape=phone] .rail .list li:nth-child(n + 7) { display: none; }
 [data-shape=phone] .rail .list .open { justify-content: center; min-height: 36px; padding: 0; }
 [data-shape=phone] .rail .list :is(small, .n, .act, .dot[data-none]) { display: none; }
 [data-shape=phone] .scramble { padding: 14px 18px 0; }
@@ -329,7 +340,8 @@ main > section { grid-area: 1 / 1; }
 /* ---- Times and Algorithms ---- */
 .sheetpage { overflow: auto; scrollbar-width: thin; scrollbar-color: #444 transparent; }
 .times { display: grid; grid-template: auto minmax(0, 1fr) / 300px minmax(0, 1fr); overflow: hidden; }
-.times .list { grid-area: 1 / 1 / 3 / 2; background: var(--ground); border-right: 1px solid #0d0d0d; padding: 10px; }
+.times .history { grid-area: 1 / 1 / 3 / 2; background: var(--ground); border-right: 1px solid #0d0d0d; }
+.times .list { padding: 4px 10px 10px; }
 .times .figures, .times .graphs { grid-column: 2; }
 .times .figures { padding: 22px 28px 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 960px; }
 .figures button { padding: 6px 4px 6px 0; border-radius: 9px; display: grid; line-height: 1.25; text-align: left; }
@@ -351,7 +363,12 @@ main > section { grid-area: 1 / 1; }
 .offer .skip { width: 40px; height: 45px; }
 
 [data-shape=tall] .times, [data-shape=side] .times, [data-shape=phone] .times { display: block; overflow: auto; }
-:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .times .list { border: 0; overflow: visible; background: none; padding: 0 12px 40px; }
+:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .times .history { display: block; border: 0; background: none; }
+:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .times .list { overflow: visible; padding: 0 12px 40px; }
+/* Stays in sight while the solves go by. */
+:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .finding { position: sticky; top: 0; z-index: 2; background: var(--well); grid-template-columns: minmax(0, 1fr) auto; padding-inline: 18px; }
+:is([data-shape=tall], [data-shape=side], [data-shape=phone]) .finding .field { background: var(--raised); }
+:is([data-shape=side], [data-shape=phone]) .finding { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; }
 :is([data-shape=tall], [data-shape=side], [data-shape=phone]) .graphs { overflow: visible; padding-bottom: 20px; }
 :is([data-shape=side], [data-shape=phone], [data-shape=flat]) .graphs { grid-template-columns: minmax(0, 1fr); }
 :is([data-shape=side], [data-shape=phone]) .graphs { padding-inline: 18px; }
