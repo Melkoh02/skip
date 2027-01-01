@@ -6,7 +6,7 @@ import { CROSS } from '../model/events'
 import { showAverage } from '../search'
 import { line, notify, open, set, useSkip } from '../store'
 import { Press, Seg, Skip } from './pieces'
-import { Solves } from './Solves'
+import { History } from './Solves'
 
 const LEFT = 34, UNDER = 22
 /** More dots than this can't be told apart. */
@@ -97,7 +97,7 @@ export function Times() {
         <div><header><h2>How your times spread</h2></header><Spread values={values} /></div>
         {!s.training && s.event.startsWith('333') && <div><header><h2>By cross colour</h2></header><ByCross now={now} on={s.options.cross} /></div>}
       </div>
-      <Solves />
+      <History />
     </section>
   )
 }
