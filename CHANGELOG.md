@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] - 2027-01-01
+
+### Fixed
+
+- On a touch screen, the tap that stopped the timer could also press +2, DNF or the bin, and change or delete the solve
+
 ## [1.0.2] - 2027-01-01
 
 ### Fixed
@@ -33,6 +39,7 @@ The first release.
 - An optional account, by email or Google, that syncs between devices
 - Works without a connection, and installs as an app
 
+[1.0.3]: https://github.com/Melkoh02/skip/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Melkoh02/skip/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Melkoh02/skip/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Melkoh02/skip/releases/tag/v1.0.0
