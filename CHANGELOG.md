@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2027-01-01
+
+### Fixed
+
+- On the Times page, the highlight behind a number ran into the one beside it
+
 ## [1.4.0] - 2027-01-01
 
 ### Added
@@ -111,6 +117,7 @@ The first release.
 - An optional account, by email or Google, that syncs between devices
 - Works without a connection, and installs as an app
 
+[1.4.1]: https://github.com/Melkoh02/skip/releases/tag/v1.4.1
 [1.4.0]: https://github.com/Melkoh02/skip/releases/tag/v1.4.0
 [1.3.0]: https://github.com/Melkoh02/skip/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Melkoh02/skip/releases/tag/v1.2.0
