@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { addToTraining, mark, remove, setCross, setOption, step } from '../actions'
+import { addToTraining, go, mark, remove, setCross, setOption, step } from '../actions'
 import { algOf, caseTimes, infoOf } from '../cases'
 import { face, isQuiet, letGo, press, release, stop, useClock } from '../clock'
 import { caseBy, casesOf } from '../cube/cases'
@@ -81,7 +81,18 @@ const Averages = () => {
   useSkip((s) => s.session)
   const now = line()
   if (!now.solves.length) return <div className="stats" />
-  return <div className="stats">{(training ? [5, 12] : [5, 12, 100]).map((size) => <Press key={size} onClick={() => showAverage(size)}><span>ao{size}</span><b>{rounded(now.at(size))}</b></Press>)}</div>
+  const best = now.best(1), values = now.solves.map(worth).filter(Number.isFinite)
+  return (
+    <div className="stats">
+      {!training && (
+        <>
+          <Press className="whole" disabled={!best} onClick={() => best && open({ kind: 'solve', id: now.solves[best.end].id })}><span>best</span><b>{best ? clip(best.value) : '–'}</b></Press>
+          <Press className="whole" onClick={() => go('times')}><span>mean</span><b>{values.length ? rounded(mean(values)) : '–'}</b></Press>
+        </>
+      )}
+      {(training ? [5, 12] : [5, 12, 100]).map((size) => <Press key={size} onClick={() => showAverage(size)}><span>ao{size}</span><b>{rounded(now.at(size))}</b></Press>)}
+    </div>
+  )
 }
 
 function Table() {
