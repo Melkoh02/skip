@@ -5,8 +5,9 @@ import {
 import { RefusedError, type Cloud, type Page } from './engine'
 import type { SyncDoc } from './local'
 
-/** A block of solves can be 200 kB, so this keeps a page under what Firestore sends at once. */
-const PAGE = 40
+/** A block of solves can be 200 kB. It starts small for a slow phone, and asks for more at once when that goes fast. */
+const PAGE = { least: 5, most: 40 }
+const FAST = 3_000
 /** Firestore keeps trying without ever failing when there is no connection. */
 const TIMEOUT = 30_000
 
@@ -32,6 +33,9 @@ export class FirestoreCloud implements Cloud {
   private db: Firestore
   private uid: string
   private renew: () => Promise<unknown>
+  /** A download that stopped halfway goes on from here. */
+  private left: { from: number | null; last?: QueryDocumentSnapshot } | null = null
+  private size = PAGE.least
 
   constructor(db: Firestore, uid: string, /** Gets a new sign-in token. */ renew: () => Promise<unknown> = async () => {}) {
     this.db = db
@@ -57,15 +61,21 @@ export class FirestoreCloud implements Cloud {
     }
   }
 
-  fetchSince(cursor: number | null): Promise<Page> { return this.withNewToken(() => this.download(cursor)) }
+  fetchSince(cursor: number | null, onPage: (page: Page) => Promise<void>) { return this.withNewToken(() => this.download(cursor, onPage)) }
 
-  private async download(cursor: number | null): Promise<Page> {
-    const all: QueryDocumentSnapshot[] = []
+  private async download(cursor: number | null, onPage: (page: Page) => Promise<void>) {
+    // What changed since it stopped comes after the rest, so the same question still finds all of it.
+    const left = (this.left ??= { from: cursor })
     for (;;) {
-      const last = all.at(-1)
-      const page = await orTimeOut(getDocsFromServer(last ? query(this.since(cursor), startAfter(last), limit(PAGE)) : query(this.since(cursor), limit(PAGE))))
-      all.push(...page.docs)
-      if (page.docs.length < PAGE) return toPage(all)
+      const size = this.size, start = Date.now(), all = this.since(left.from)
+      let page
+      try {
+        page = await orTimeOut(getDocsFromServer(left.last ? query(all, startAfter(left.last), limit(size)) : query(all, limit(size))))
+      } catch (error) { this.size = PAGE.least; throw error }
+      if (Date.now() - start < FAST) this.size = Math.min(PAGE.most, size * 2)
+      if (page.docs.length) await onPage(toPage(page.docs))
+      left.last = page.docs.at(-1) ?? left.last
+      if (page.docs.length < size) { this.left = null; return }
     }
   }
 
@@ -93,7 +103,7 @@ export class FirestoreCloud implements Cloud {
   /** Remove all of it, for someone who deletes their account. */
   async deleteEverything() {
     for (;;) {
-      const page = await orTimeOut(getDocsFromServer(query(this.records, limit(PAGE))))
+      const page = await orTimeOut(getDocsFromServer(query(this.records, limit(PAGE.most))))
       const batch = writeBatch(this.db)
       for (const snapshot of page.docs) batch.delete(snapshot.ref)
       batch.delete(this.clock)

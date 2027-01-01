@@ -39,7 +39,7 @@ Fewest moves and multi-blind have scrambles and a timer, but not their own way o
 
 ## Where your solves are kept
 
-In this browser (IndexedDB). Without an account nothing leaves the device. With one they sync through Firestore, where the rules let only you read them. Two devices can solve at the same time without internet: everything joins up later.
+In this browser (IndexedDB). Without an account nothing leaves the device. With one they sync through Firestore, where the rules let only you read them. Two devices can solve at the same time without internet: everything joins up later. The cloud at the top shows whether something still has to go up, and opens to the newest solve on this device, so two devices are easy to compare. A download that is cut off goes on where it stopped.
 
 Skip runs in one window at a time, so that space never starts two timers.
 

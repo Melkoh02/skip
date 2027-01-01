@@ -44,7 +44,7 @@ function Toast() {
 
 function You() {
   const { state, sync } = useAccount(), waiting = state === 'in' && sync !== 'synced' && sync !== 'syncing'
-  return <Press className="tool" aria-label={state === 'in' ? (waiting ? 'Account: changes are waiting' : 'Account: synced') : 'You: account and settings'} onClick={() => open({ kind: 'you' })}><I n={state === 'in' ? 'cloud' : 'you'} />{waiting && <i />}</Press>
+  return <Press className="tool" aria-label={state === 'in' ? (waiting ? 'Account: changes are waiting' : sync === 'syncing' ? 'Account: syncing' : 'Account: synced') : 'You: account and settings'} data-busy={(state === 'in' && sync === 'syncing') || undefined} onClick={() => open({ kind: 'you' })}><I n={state === 'in' ? 'cloud' : 'you'} />{waiting && <i />}</Press>
 }
 
 export function App() {

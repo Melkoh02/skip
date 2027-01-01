@@ -12,6 +12,7 @@ import { ALL_PARTS, fits, flipBare, flipPart, PARTS } from '../parts'
 import { back, close, eventNow, fresh, get, line, nameOf, open, pickOf, sessionsOf, set, useSkip, type Sheet } from '../store'
 import { useAccount } from '../sync/account'
 import { canSignIn } from '../sync/config'
+import { newest, saysSync } from '../sync/says'
 import { bringIn, pickFile, saveCopy, saveForCsTimer } from '../transfer'
 import { AccountSheet } from './Account'
 import { Dialog } from './Dialog'
@@ -149,17 +150,18 @@ function Keys() {
 /* ---- You ---- */
 const ON_IPHONE = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
 function You() {
-  const { state, sync, email } = useAccount(), prompt = useInstall((s) => s.prompt)
-  const [mood, words, more] = state !== 'in'
-    ? (['idle', canSignIn ? 'Sign in to have your solves on your phone, tablet and computer. Without an account they stay on this device.' : 'Your solves are kept on this device.', canSignIn ? '' : 'Save a copy now and then, or to move to another device.'] as const)
-    : sync === 'waiting' ? (['sleep', 'No internet. Your solves wait here and go up by themselves.', 'You can keep solving.'] as const)
-      : sync === 'attention' || sync === 'updateNeeded' ? (['worry', sync === 'attention' ? 'Some changes can’t sync.' : 'Another device has a newer Skip. Reload this page.', email] as const)
-        : sync === 'syncing' ? (['idle', 'Syncing.', email] as const) : (['hop', 'Everything is on all your devices.', email] as const)
+  const account = useAccount(), { state, sync, email } = account, prompt = useInstall((s) => s.prompt)
+  useSkip((s) => s.version)
+  const last = state === 'in' ? newest() : null
+  const mood = state !== 'in' ? 'idle' : sync === 'waiting' ? 'sleep' : sync === 'synced' ? 'hop' : sync === 'syncing' ? 'idle' : 'worry'
+  const [words, more] = state === 'in' ? [saysSync(account), email]
+    : canSignIn ? ['Sign in to have your solves on your phone, tablet and computer. Without an account they stay on this device.', ''] : ['Your solves are kept on this device.', 'Save a copy now and then, or to move to another device.']
   return (
     <>
       <div className="devices"><Skip mood={mood} /><div><p>{words}</p>{more && <p className="quiet">{more}</p>}</div></div>
       {canSignIn && <div className="acts"><Press className={state === 'in' ? 'soft' : 'primary'} onClick={() => open({ kind: 'account' })}>{state === 'in' ? 'Your account' : state === 'none' || state === 'loading' ? 'Sign in' : 'Go on signing in'}</Press></div>}
       <section className="rows">
+        {last && <Press onClick={() => { setSession(last.solve.s); close() }}><I n="timer" /><span>{last.total} on this device<small>{last.text}</small></span></Press>}
         <Press onClick={() => open({ kind: 'settings' })}><I n="gear" /><span>Settings</span><kbd className="keys-only">S</kbd></Press>
         <Press className="keys-only" onClick={() => open({ kind: 'keys' })}><I n="keys" /><span>Shortcuts</span><kbd>?</kbd></Press>
         <Press onClick={pickFile}><I n="file" /><span>Bring in your solves</span></Press>

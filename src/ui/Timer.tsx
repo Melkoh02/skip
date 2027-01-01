@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { addToTraining, go, mark, remove, setCross, setOption, step } from '../actions'
+import { addToTraining, go, mark, remove, setCross, setOption, setSession, step } from '../actions'
 import { algOf, caseTimes, infoOf } from '../cases'
 import { face, isQuiet, letGo, press, release, stop, useClock } from '../clock'
 import { caseBy, casesOf } from '../cube/cases'
@@ -12,6 +12,8 @@ import type { Case, Solve } from '../model/types'
 import { isShown, railParts } from '../parts'
 import { showAverage } from '../search'
 import { book, eventNow, fresh, get, line, lineId, notify, open, set, useSkip } from '../store'
+import { useAccount } from '../sync/account'
+import { newest, saysSync } from '../sync/says'
 import { CasePicture, I, Moves, Press, Scramble, Skip } from './pieces'
 import { Solves } from './Solves'
 
@@ -44,7 +46,7 @@ const CaseLine = ({ one }: { one: Case }) => (
 
 /** The one line under the time: what just happened, or what to do. */
 function Say({ solve, scramble }: { solve?: Solve; scramble: { c?: string } | null }) {
-  const { call, early, phase } = useClock(), s = useSkip(), now = line(s), touch = isTouch()
+  const { call, early, phase } = useClock(), s = useSkip(), account = useAccount(), now = line(s), touch = isTouch()
   const can = touch ? 'Hold anywhere, let go to start' : 'Hold space, let go to start'
   const say = (node: ReactNode) => <p className="say" role="status">{node}</p>
   if (phase === 'inspecting') return say(call && <><Skip mood={call === '12' ? 'worry' : 'idle'} /><span>{call === '12' ? '12 seconds, go!' : '8 seconds'}</span></>)
@@ -55,6 +57,11 @@ function Say({ solve, scramble }: { solve?: Solve; scramble: { c?: string } | nu
   const key = scramble?.c
   if (!solve) {
     if (s.training && key) return say(s.peek ? <CaseLine one={caseBy(key)!} /> : <><span className="quiet">Which case is it?</span><Press className="tool" onClick={() => set({ peek: true })}><I n="eye" />Show me <kbd className="keys-only">H</kbd></Press></>)
+    if (!now.solves.length && account.state === 'in') {
+      if (account.first && account.sync !== 'synced') return say(<><Skip mood={account.sync === 'syncing' ? 'hop' : 'sleep'} /><span>{saysSync(account)}</span></>)
+      const last = !s.training && newest()
+      if (last) return say(<><Skip mood="sleep" /><span>Nothing here. Your last solve was in {last.place}.</span><Press className="tool" onClick={() => setSession(last.solve.s)}><b>Go there</b></Press></>)
+    }
     return say(!now.solves.length && <><Skip mood="sleep" /><span>Nothing here yet. {can}.</span></>)
   }
   if (solve.p === 'dnf') return say(<><Skip mood="sorry" /><span>Shake it off. The next one is ready.</span></>)

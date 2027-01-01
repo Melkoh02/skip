@@ -15,10 +15,20 @@ export class FakeCloud implements Cloud {
 
   private check() { if (!this.online) throw new Error('offline') }
 
-  async fetchSince(cursor: number | null): Promise<Page> {
-    this.check()
-    const docs = [...this.records.values()].filter((record) => cursor === null || record.updatedAt > cursor)
-    return { docs, cursor: Math.max(0, ...docs.map((doc) => doc.updatedAt)) }
+  /** Loses the connection after this many parts of a download. */
+  partsLeft = Infinity
+  /** Records sent to devices that asked for what is new. */
+  sent = 0
+
+  async fetchSince(cursor: number | null, onPage: (page: Page) => Promise<void>) {
+    const all = [...this.records.values()].filter((record) => cursor === null || record.updatedAt > cursor).sort((a, b) => a.updatedAt - b.updatedAt)
+    for (let i = 0; i === 0 || i < all.length; i += 10) {
+      this.check()
+      if (!this.partsLeft--) { this.partsLeft = Infinity; throw new Error('connection lost') }
+      const docs = all.slice(i, i + 10)
+      this.sent += docs.length
+      if (docs.length) await onPage({ docs, cursor: docs.at(-1)!.updatedAt })
+    }
   }
 
   async commit(docs: SyncDoc[]) {

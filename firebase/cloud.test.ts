@@ -19,6 +19,8 @@ const as = (uid: string, email_verified = true) => env.authenticatedContext(uid,
 const nobody = () => env.unauthenticatedContext().firestore() as unknown as Firestore
 const at = (db: Firestore, id = 'r1', uid = 'ana') => doc(db, 'users', uid, 'records', id)
 const record = (some = {}) => ({ kind: 'sets', editedAt: 1000, deleted: false, data: '{}', schemaVersion: 1, updatedAt: serverTimestamp(), ...some })
+/** Everything it fetches, put together. */
+const all = async (cloud: FirestoreCloud, from: number | null = null) => { const got: Page = { docs: [], cursor: 0 }; await cloud.fetchSince(from, async ({ docs, cursor }) => { got.docs.push(...docs); got.cursor = cursor }); return got }
 const sent = (id: string, editedAt = 1000): SyncDoc => ({ id, kind: 'sets', data: '{}', editedAt, deleted: false, schemaVersion: 1 })
 
 describe('who can reach a record', () => {
@@ -57,19 +59,19 @@ describe('the cloud', () => {
   it('stores, fetches and clears more than one page', async () => {
     const cloud = new FirestoreCloud(as('ana'), 'ana')
     for (let i = 0; i < 3; i++) await cloud.commit(Array.from({ length: 200 }, (_, j) => sent(`${i}-${j}`)))
-    const { docs, cursor } = await cloud.fetchSince(null)
+    const { docs, cursor } = await all(cloud)
     expect(docs).toHaveLength(600)
     expect(docs[0]).toMatchObject({ kind: 'sets', editedAt: 1000 })
-    expect((await cloud.fetchSince(cursor)).docs.length).toBeLessThan(200)
+    expect((await all(cloud, cursor)).docs.length).toBeLessThan(200)
     await cloud.clockOffset()
     await cloud.deleteEverything()
-    expect((await cloud.fetchSince(null)).docs).toHaveLength(0)
+    expect((await all(cloud)).docs).toHaveLength(0)
   })
   it('stores all or nothing, and says it was refused', async () => {
     const cloud = new FirestoreCloud(as('ana'), 'ana')
     await cloud.commit([sent('a', 5000)])
     await expect(cloud.commit([sent('b'), sent('a', 4000)])).rejects.toBeInstanceOf(RefusedError)
-    expect((await cloud.fetchSince(null)).docs.map(({ id }) => id)).toEqual(['a'])
+    expect((await all(cloud)).docs.map(({ id }) => id)).toEqual(['a'])
   })
   it('tells another device', async () => {
     const pages: Page[] = [], stop = new FirestoreCloud(as('ana'), 'ana').listen(0, (page) => pages.push(page), () => {})
@@ -82,7 +84,7 @@ describe('the cloud', () => {
     const cloud = new FirestoreCloud(as('ana', false), 'ana', renew)
     await expect(cloud.clockOffset()).rejects.toThrow()
     expect(renew).toHaveBeenCalledTimes(1)
-    await expect(cloud.fetchSince(null)).rejects.toThrow()
+    await expect(all(cloud)).rejects.toThrow()
     expect(renew).toHaveBeenCalledTimes(2)
   })
   it('knows how far the clock is off', async () => {
