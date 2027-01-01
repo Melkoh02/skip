@@ -2,6 +2,26 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2027-01-01
+
+### Added
+
+- Bring in your solves from SolveArena, with their dates, scrambles, penalties and cross colours
+- Tap or click the scramble picture to see it large
+- Your best and your mean under the time, beside the averages
+- On a phone, search has a handle to tap or pull down, and a larger close button
+
+### Changed
+
+- In a narrow window, the list of solves and the scramble picture sit side by side
+- With everything hidden, the scramble has more space above it
+- The arrows around "Skip" are evenly spaced
+
+### Fixed
+
+- On Android, the tap that stopped the timer could still press +2, DNF or the bin, and change or delete the solve
+- Tapping outside search or a sheet also pressed what was behind it
+
 ## [1.0.3] - 2027-01-01
 
 ### Fixed
@@ -39,6 +59,7 @@ The first release.
 - An optional account, by email or Google, that syncs between devices
 - Works without a connection, and installs as an app
 
+[1.1.0]: https://github.com/Melkoh02/skip/releases/tag/v1.1.0
 [1.0.3]: https://github.com/Melkoh02/skip/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Melkoh02/skip/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Melkoh02/skip/releases/tag/v1.0.1
