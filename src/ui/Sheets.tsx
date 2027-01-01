@@ -7,7 +7,7 @@ import { Net } from '../cube/Net'
 import { canStayOnTop, host, isTouch, shapeOf, stayOnTop } from '../host'
 import { install, useInstall } from '../install'
 import { CROSS, crossBy, EVENTS, eventBy, eventOf } from '../model/events'
-import { eventNameOf, type Incoming } from '../model/files'
+import { eventNameOf, into, type Incoming } from '../model/files'
 import { ALL_PARTS, fits, flipBare, flipPart, PARTS } from '../parts'
 import { back, close, eventNow, fresh, get, line, nameOf, open, pickOf, sessionsOf, set, useSkip, type Sheet } from '../store'
 import { useAccount } from '../sync/account'
@@ -184,7 +184,7 @@ function You() {
 
 /* ---- What a file holds, before any of it is added ---- */
 function Import({ found }: { found: Incoming }) {
-  const [off, setOff] = useState<string[]>([])
+  const [off, setOff] = useState<string[]>([]), [places, setPlaces] = useState<Record<string, string>>({})
   const groups = found.groups.filter(({ solves }) => solves.length), here = found.groups.reduce((sum, group) => sum + group.here, 0), chosen = groups.filter(({ session }) => !off.includes(session)), count = chosen.reduce((sum, { solves }) => sum + solves.length, 0)
   const extra = found.items.length
   return (
@@ -199,11 +199,28 @@ function Import({ found }: { found: Incoming }) {
         <div className="rows pickrows">
           {groups.map(({ session, name, isNew, solves }) => {
             const on = !off.includes(session), from = new Date(solves[0].at).getFullYear(), to = new Date(solves.at(-1)!.at).getFullYear()
-            return <Press key={session} role="checkbox" aria-checked={on} onClick={() => setOff(on ? [...off, session] : off.filter((id) => id !== session))}><i className="box"><I n="tick" /></i><span><b>{name}</b><small>{eventNameOf(session)}{isNew ? '' : ', joins the one you have'}{from > 2010 && `, ${from === to ? from : `${Math.min(from, to)} to ${Math.max(from, to)}`}`}</small></span><span className="num">{number(solves.length)}</span></Press>
+            const check = <Press key={session} role="checkbox" aria-checked={on} onClick={() => setOff(on ? [...off, session] : off.filter((id) => id !== session))}><i className="box"><I n="tick" /></i><span><b>{name}</b><small>{eventNameOf(session)}{from > 2010 && `, ${from === to ? from : `${Math.min(from, to)} to ${Math.max(from, to)}`}`}</small></span><span className="num">{number(solves.length)}</span></Press>
+            // A copy of Skip's own goes back to where it came from.
+            if (found.from === 'Skip') return check
+            return (
+              <div className="goes" key={session}>
+                {check}
+                {on && (
+                  <label>
+                    <span>Add to</span>
+                    <select value={places[session] ?? session} onChange={(e) => setPlaces({ ...places, [session]: e.target.value })}>
+                      {isNew && <option value={session}>New session, {name}</option>}
+                      {sessionsOf(eventOf(session)).map((one) => <option key={one.id} value={one.id}>{one.name}{one.count > 0 && ` (${number(one.count)})`}</option>)}
+                    </select>
+                    <I n="down" />
+                  </label>
+                )}
+              </div>
+            )
           })}
         </div>
       )}
-      <div className="acts"><Press className="primary" disabled={!count && !extra} onClick={() => bringIn(found, chosen)}>{count ? `Add ${number(count)} ${count === 1 ? 'solve' : 'solves'}` : extra ? 'Add them' : 'Nothing to add'}</Press><Press className="tool" onClick={close}>Cancel</Press></div>
+      <div className="acts"><Press className="primary" disabled={!count && !extra} onClick={() => bringIn(found, chosen.map((group) => into(group, places[group.session] ?? group.session)))}>{count ? `Add ${number(count)} ${count === 1 ? 'solve' : 'solves'}` : extra ? 'Add them' : 'Nothing to add'}</Press><Press className="tool" onClick={close}>Cancel</Press></div>
     </>
   )
 }

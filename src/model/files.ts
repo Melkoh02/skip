@@ -5,6 +5,8 @@ import { KINDS, type Change, type Kind, type Session, type Solve } from './types
 
 export type Group = { session: string; name: string; /** Not a session yet. */ isNew: boolean; solves: Solve[]; /** How many of them are here already, and left out. */ here: number }
 export type Incoming = { from: 'csTimer' | 'SolveArena' | 'Skip'; groups: Group[]; /** What else a Skip copy has that isn't here. */ items: Change[] }
+/** The same solves, for a session that is there already. */
+export const into = (group: Group, session: string): Group => (session === group.session ? group : { ...group, session, isNew: false, solves: group.solves.map((solve) => ({ ...solve, s: session })) })
 /** What is here already. */
 export type Here = { sessions: Session[]; solves: Solve[]; hasItem: (kind: Kind, id: string) => boolean }
 
