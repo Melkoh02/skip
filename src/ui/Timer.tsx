@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { addToTraining, mark, remove, setCross, setOption, step } from '../actions'
+import { addToTraining, go, mark, remove, setCross, setOption, step } from '../actions'
 import { algOf, caseTimes, infoOf } from '../cases'
 import { face, isQuiet, letGo, press, release, stop, useClock } from '../clock'
 import { caseBy, casesOf } from '../cube/cases'
@@ -81,7 +81,18 @@ const Averages = () => {
   useSkip((s) => s.session)
   const now = line()
   if (!now.solves.length) return <div className="stats" />
-  return <div className="stats">{(training ? [5, 12] : [5, 12, 100]).map((size) => <Press key={size} onClick={() => showAverage(size)}><span>ao{size}</span><b>{rounded(now.at(size))}</b></Press>)}</div>
+  const best = now.best(1), values = now.solves.map(worth).filter(Number.isFinite)
+  return (
+    <div className="stats">
+      {!training && (
+        <>
+          <Press className="whole" disabled={!best} onClick={() => best && open({ kind: 'solve', id: now.solves[best.end].id })}><span>best</span><b>{best ? clip(best.value) : '–'}</b></Press>
+          <Press className="whole" onClick={() => go('times')}><span>mean</span><b>{values.length ? rounded(mean(values)) : '–'}</b></Press>
+        </>
+      )}
+      {(training ? [5, 12] : [5, 12, 100]).map((size) => <Press key={size} onClick={() => showAverage(size)}><span>ao{size}</span><b>{rounded(now.at(size))}</b></Press>)}
+    </div>
+  )
 }
 
 function Table() {
@@ -134,7 +145,7 @@ function Rail({ shape }: { shape: Shape }) {
       {parts.includes('set') && <TrainingSet />}
       {parts.includes('avg') && <Table />}
       {parts.includes('list') && <Solves />}
-      {parts.includes('net') && <div className="netbox"><Net event={event} scramble={scramble?.scr ?? ''} /></div>}
+      {parts.includes('net') && <div className="netbox"><Press aria-label="See the scramble larger" disabled={!scramble} onClick={() => open({ kind: 'net' })}><Net event={event} scramble={scramble?.scr ?? ''} /></Press></div>}
     </aside>
   )
 }
@@ -143,14 +154,15 @@ function Rail({ shape }: { shape: Shape }) {
 function usePresses(stage: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => onHost((where) => {
     const quit = new AbortController(), options = { capture: true, signal: quit.signal }, fingers = new Set<number>()
-    let from: [number, number] | null = null, stopping = false
+    let from: [number, number] | null = null, stoppingUntil = 0
     const phase = () => useClock.getState().phase
     where.addEventListener('pointerdown', (e) => {
       const s = get()
       // While solving, anywhere stops it. The scramble is there to select and copy.
       const on = e.target as HTMLElement, mouse = e.pointerType === 'mouse'
       // A second hand lands a moment after the first.
-      stopping = (phase() === 'solving' && !(mouse && !s.options.mouse)) || (stopping && isQuiet(e.timeStamp))
+      const stops = (phase() === 'solving' && !(mouse && !s.options.mouse)) || (stoppingUntil > 0 && isQuiet(e.timeStamp))
+      stoppingUntil = stops ? Infinity : 0
       if (mouse && !s.options.mouse) return
       if (phase() === 'solving') { e.preventDefault(); return stop(e.timeStamp) }
       if (s.page !== 'timer' || s.check || s.sheets.length || s.bar !== null || e.button || !stage.current?.contains(on) || on.closest('button, .scramble')) return
@@ -159,10 +171,10 @@ function usePresses(stage: React.RefObject<HTMLDivElement | null>) {
       if (s.hands === 'two' && fingers.size < 2 && e.pointerType === 'touch') return
       if (!isQuiet(e.timeStamp)) press(e.timeStamp)
     }, options)
-    const up = (e: PointerEvent) => { if (fingers.delete(e.pointerId) || phase() === 'ready') release(e.timeStamp); from = null }
+    const up = (e: PointerEvent) => { if (stoppingUntil) stoppingUntil = e.timeStamp + 300; if (fingers.delete(e.pointerId) || phase() === 'ready') release(e.timeStamp); from = null }
     where.addEventListener('pointerup', up, options)
-    // The buttons for the solve show up under the finger that stopped it, and it would press them. Keys have no detail.
-    where.addEventListener('click', (e) => { if (stopping && e.detail) { e.preventDefault(); e.stopPropagation() } }, options)
+    // The buttons for the solve show up under the finger that stopped it, and it would press them.
+    where.addEventListener('click', (e) => { if (e.timeStamp < stoppingUntil) { e.preventDefault(); e.stopPropagation() } }, options)
     where.addEventListener('pointercancel', (e) => { fingers.delete(e.pointerId); letGo(); from = null }, options)
     where.addEventListener('pointermove', (e) => {
       if (!from || !fingers.size) return

@@ -81,6 +81,11 @@ main > section { grid-area: 1 / 1; }
 .scramble .row span, .solve .row span { white-space: nowrap; }
 .steps { user-select: none; -webkit-user-select: none; display: flex; align-items: center; gap: 2px; color: var(--quiet); }
 .steps .tool { color: var(--quiet); }
+/* Both arrows stand 14px from the word. */
+.app:not([data-shape=flat]) .steps { gap: 0; }
+.app:not([data-shape=flat]) .steps .tool:nth-child(1) { min-width: 0; padding: 0 8px; position: relative; }
+.app:not([data-shape=flat]) .steps .tool:nth-child(1)::after { content: ''; position: absolute; inset: 0 0 0 -12px; }
+.app:not([data-shape=flat]) .steps .tool:nth-child(2) { gap: 14px; padding: 0 8px 0 6px; }
 .clock { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); justify-items: center; pointer-events: none; }
 .time { grid-row: 2; display: block; font-size: min(calc(150cqw / var(--n, 5)), 38cqh, 340px); line-height: .95; font-weight: 640; letter-spacing: -.035em; font-feature-settings: 'tnum'; transition: scale .25s var(--spring), color .15s; }
 .time.word { font-weight: 640; letter-spacing: -.02em; }
@@ -193,13 +198,16 @@ main > section { grid-area: 1 / 1; }
 [data-shape=tall] .rail.train .set ul { max-height: 158px; }
 
 /* side: a narrow window beside a video */
-[data-shape=side] .timer { grid-template: minmax(300px, 1fr) minmax(0, 42%) / minmax(0, 1fr); }
-[data-shape=side] .rail { border: 0; border-top: 1px solid #0d0d0d; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+[data-shape=side] .timer { grid-template: minmax(300px, 1fr) min(32%, 340px) / minmax(0, 1fr); }
+[data-shape=side] .timer:has(.train) { grid-template-rows: minmax(300px, 1fr) minmax(0, 42%); }
+[data-shape=side] .rail { border: 0; border-top: 1px solid #0d0d0d; grid-template: auto minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 1fr); }
 [data-shape=side] .avg { display: none; }
 [data-shape=side] .clock { bottom: 64px; }
-[data-shape=side] .netbox { grid-column: 1 / -1; grid-row: 1; padding: 14px 20px 6px; }
-[data-shape=side] .netbox .net { max-height: 170px; }
-[data-shape=side] .rail .list { grid-column: 1 / -1; grid-row: 2; }
+[data-shape=side] .netbox { grid-area: 2 / 2; padding: 12px 16px 12px 6px; }
+[data-shape=side] .rail .list { grid-area: 2 / 1; }
+[data-shape=side] .rail .list .n { width: 30px; }
+[data-shape=side] .rail:not(:has(.netbox)) .list, [data-shape=side] .rail:not(:has(.list)) .netbox { grid-column: 1 / -1; }
+[data-shape=side] .rail:not(:has(.list)) .net { max-height: 170px; }
 /* A short one leaves the time more room. */
 [data-shape=side] .timer:has([data-only=net]) { grid-template-rows: minmax(300px, 1fr) auto; }
 [data-shape=side] .set { grid-column: 1 / -1; }
@@ -269,13 +277,20 @@ main > section { grid-area: 1 / 1; }
 [data-shape=flat] .clock { grid-template-rows: 1.25fr auto 1fr; }
 [data-shape=flat] .stats { inset: auto auto 0 0; flex-direction: column; padding: 0 0 10px 10px; gap: 0; }
 [data-shape=flat] .stats button { justify-items: start; padding: 3px 8px; }
-[data-shape=flat] .stats button:nth-child(n + 3) { display: none; }
+[data-shape=flat] .stats :is(.whole, .whole ~ :last-child) { display: none; }
 [data-shape=flat] .stats b { font-size: 20px; }
 [data-shape=flat] .say { margin-top: 56px; font-size: 15px; flex-wrap: nowrap; padding: 0; }
 [data-shape=flat] .say .skip { width: 24px; height: 27px; }
 [data-slim=true] .say { gap: 0 8px; margin-top: 52px; }
 [data-slim=true] .say button { height: 30px; min-height: 30px; }
 [data-slim=true] .netbox .net { max-height: 130px; }
+[data-slim=true] .rail .list small { display: none; }
+[data-slim=true] .rail .list .open { padding: 0 0 0 4px; }
+[data-slim=true] .rail .list .act { min-width: 26px; padding-inline: 3px; }
+/* Five in a row, also when they take minutes. */
+:is([data-shape=side], [data-shape=phone]) .stats { padding-inline: 6px; gap: 0; }
+:is([data-shape=side], [data-shape=phone]) .stats button { flex: 1 1 0; padding-inline: 0; }
+:is([data-shape=side], [data-shape=phone]) .stats b { font-size: clamp(16px, 4.9cqw, 30px); }
 [data-shape=flat] .after { margin-top: 4px; }
 
 /* mini: the small window on top of a video. Only the scramble, the time and two averages. */
@@ -290,7 +305,7 @@ main > section { grid-area: 1 / 1; }
 [data-shape=mini] .after hr, [data-shape=mini] .after .cross { display: none; }
 [data-shape=mini] .stats { padding-bottom: 8px; gap: 12px; }
 [data-shape=mini] .stats button { display: flex; align-items: baseline; gap: 6px; padding: 2px 6px; }
-[data-shape=mini] .stats button:nth-child(n + 3) { display: none; }
+[data-shape=mini] .stats :is(.whole, .whole ~ :last-child) { display: none; }
 [data-shape=mini] .stats b { font-size: 17px; }
 
 /* ---- Skip, the sticker ---- */
@@ -535,6 +550,14 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 }
 
 /* ---- The bar ---- */
+.large { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: none; outline: 0; }
+.large::backdrop { background: #111111f7; }
+.large[open] { animation: grow .28s var(--spring); }
+.large button { width: 100%; height: 100%; display: grid; place-items: center; cursor: zoom-out; }
+.large .drawn { display: grid; place-items: center; }
+.large .net { width: min(94vw, 1000px); height: auto; max-height: 86dvh; }
+.netbox button { cursor: zoom-in; }
+@keyframes grow { from { opacity: 0; scale: .8; } }
 .bar { margin: 9vh auto auto; width: min(620px, calc(100vw - 24px)); border-radius: 16px; box-shadow: 0 24px 80px #000c; overflow: hidden; }
 .bar[open] { animation: drop .26s var(--spring); }
 @keyframes drop { from { translate: 0 -14px; opacity: 0; } }
@@ -553,7 +576,13 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 .bar p { padding: 4px 20px 20px; color: var(--quiet); font-size: 15px; }
 [data-shape=phone] ~ .bar { margin: auto 0 0; width: 100vw; max-width: none; border-radius: 18px 18px 0 0; }
 [data-shape=phone] ~ .bar[open] { display: flex; flex-direction: column-reverse; animation: rise .3s var(--spring); }
-[data-shape=phone] ~ .bar ul { padding-top: 8px; display: flex; flex-direction: column-reverse; }
+/* Last in the page, so on top here. */
+.bar .handle { display: none; }
+[data-shape=phone] ~ .bar .handle { display: grid; place-items: center; height: 36px; flex: none; touch-action: none; }
+.bar .handle i { width: 44px; height: 5px; border-radius: 3px; background: #6a6a6a; }
+[data-shape=phone] ~ .bar form .tool { width: 44px; height: 44px; border-radius: 22px; background: #3a3a3a; }
+[data-shape=phone] ~ .bar form .tool .i { color: #fff; }
+[data-shape=phone] ~ .bar ul { display: flex; flex-direction: column-reverse; }
 [data-shape=flat] ~ .bar { margin-top: 8px; }
 [data-shape=flat] ~ .bar ul { max-height: 250px; }
 
@@ -627,7 +656,10 @@ dialog:focus-visible { outline: 0; }
 /* Only the scramble and the time. */
 .app.app[data-bare] { grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "main"; }
 [data-bare] :is(.brand, .places, .tools, .steps), [data-bare][data-hands=two] .stage::before, [data-bare][data-hands=two] .stage::after { display: none !important; }
-[data-shape=flat][data-bare] .scramble { padding-inline: 60px; }
+.app.app[data-bare] .scramble { padding-top: 52px; }
+.app.app[data-bare][data-big=true] .scramble { padding-top: 96px; }
+.app.app[data-bare][data-shape=phone] .scramble { padding-top: 32px; }
+.app.app[data-bare][data-shape=flat] .scramble { padding: 24px 60px 0; }
 [data-shape=flat][data-bare] .clock { grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); }
 .unbare { position: absolute; z-index: 2; right: 8px; bottom: 8px; color: #6f6f6f; transition: opacity .22s; }
 :is([data-phase=holding], [data-phase=ready], [data-phase=solving]) .unbare { opacity: 0; pointer-events: none; }
