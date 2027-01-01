@@ -31,6 +31,8 @@ async function device(cloud: FakeCloud, name: string) {
     get solves() { return book.line('333').solves },
     item: <T>(key: string) => items.get(key)?.item as T | undefined,
     times: () => book.line('333').solves.map(({ ms, p, note }) => `${ms}${p}${note ?? ''}`).sort(),
+    timesIn: (session: string) => book.line(session).solves.map(({ ms }) => `${ms}`).sort(),
+    move: (from: string, to: string) => book.write(book.line(from).solves.map((solve) => ({ ...solve, s: to, t: Date.now() }))),
     async keep(...changes: Change[]) { show(changes); await local.storeChanges(changes, Date.now() + one.skew) },
     async solve(id: string, ms: number, at = ms) { await local.storeChanges(book.write([{ id, s: '333', at, ms, p: '', scr: "R U R'", t: Date.now() + one.skew }]), Date.now() + one.skew) },
     async edit(id: string, more: Partial<Solve>) { await local.storeChanges(book.write([{ ...book.get(id)!, ...more, t: Math.max(Date.now() + one.skew, book.changedAt(id) + 1) }]), Date.now() + one.skew) },
@@ -195,6 +197,27 @@ it('brings 50,000 solves to a new device', async () => {
   const before = structuredClone([...cloud.records.values()].map(({ updatedAt }) => updatedAt))
   await b.solve('new', 9999, 60_000); await b.sync()
   expect([...cloud.records.values()].filter(({ updatedAt }) => !before.includes(updatedAt))).toHaveLength(1)
+}, 30_000)
+
+it('moves solves to another session on every device, also those another device made', async () => {
+  const [a, b] = await devices(2)
+  await a.solve('x', 1000); await a.sync(); await b.sync()
+  await b.solve('y', 2000); await b.sync(); await a.sync()
+  for (const id of ['x', 'y']) await b.edit(id, { s: '333:else' })
+  await b.sync(); await a.sync()
+  for (const one of [a, b]) { await one.reopen(); expect(one.times()).toEqual([]); expect(one.timesIn('333:else')).toEqual(['1000', '2000']) }
+})
+
+it('moves 26,500 solves another device made into a session with 20,000', async () => {
+  const [a, b] = await devices(2), book = new Book('z'), scr = "R2 U F2 D' B2 L2 U' R2 F2 D L' B U2 F' R D2 L U' B2 R"
+  const solves = Array.from({ length: 46_500 }, (_, i): Solve => ({ id: `n${i}`, s: i < 26_500 ? '333:old' : '333', at: i, ms: 10000 + i, p: '', scr, t: i }))
+  await a.keep(...book.write(solves)); await a.sync(); await b.sync()
+  const start = Date.now()
+  await b.keep(...b.move('333:old', '333'))
+  expect(Date.now() - start).toBeLessThan(3000)
+  await b.sync(); await a.sync(); await a.reopen()
+  expect([a.solves.length, a.timesIn('333:old').length]).toEqual([46_500, 0])
+  expect(Math.max(...[...cloud.records.values()].map((one) => JSON.stringify(one).length))).toBeLessThan(500_000)
 }, 30_000)
 
 it('keeps what came in before a download stopped, and goes on from there', async () => {

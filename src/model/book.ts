@@ -107,9 +107,9 @@ export class Book {
         rows.set(id, { kind: 'edits', id, item: edits })
       }
       this.all.set(solve.id, solve)
-      const line = this.line(solve.s), index = was ? line.solves.findIndex(({ id }) => id === solve.id) : -1
+      const line = this.line(solve.s), index = was?.s === solve.s ? line.solves.findIndex(({ id }) => id === solve.id) : -1
       if (!was && (line.solves.at(-1)?.at ?? 0) <= solve.at) line.solves.push(solve) // The usual: one more at the end.
-      else if (index >= 0 && !solve.gone && was!.s === solve.s && was!.at === solve.at) { line.solves[index] = solve; line.changedFrom(index) }
+      else if (index >= 0 && !solve.gone && was!.at === solve.at) { line.solves[index] = solve; line.changedFrom(index) }
       else { touched.add(solve.s); if (was) touched.add(was.s) }
     }
     this.arrange(touched)
