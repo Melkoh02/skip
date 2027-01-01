@@ -106,17 +106,18 @@ it('copes with a clock that is a year off', async () => {
   expect(a.statuses.at(-1)).toBe('synced')
 })
 
-it('keeps what is added after the clock was an hour ahead', async () => {
+it('keeps what is added after the clock went an hour ahead and back', async () => {
   const [a, b] = await devices(2)
+  await a.solve('w', 500); await a.sync()
   a.skew = 36e5
   await a.solve('x', 1000); await a.sync()
-  // The clock is right again, and both solves are in the same block.
+  // The clock is right again, and all of them are in the same block.
   a.skew = 0
   await a.restart()
   await a.solve('y', 2000); await a.sync(); await b.sync()
-  await vi.waitFor(() => expect(b.times()).toEqual(['1000', '2000']))
+  await vi.waitFor(() => expect(b.times()).toEqual(['1000', '2000', '500']))
   await a.reopen()
-  expect(a.times()).toEqual(['1000', '2000'])
+  expect(a.times()).toEqual(['1000', '2000', '500'])
 })
 
 const session = (name: string): Change => ({ kind: 'sessions', id: '333:x', item: { id: '333:x', event: '333', name, order: 1 } })
