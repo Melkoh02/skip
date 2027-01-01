@@ -14,10 +14,10 @@ const SPARE = 12
 /** What fits under the timer on a phone. */
 const FEW = 6
 
-const Row = memo(function Row({ solve, n, best, cross }: { solve: Solve; n: number; best: boolean; cross: boolean }) {
+const Row = memo(function Row({ solve, n, best, cross, fresh }: { solve: Solve; n: number; best: boolean; cross: boolean; fresh: boolean }) {
   const one = solve.c ? caseBy(solve.c) : undefined, colour = cross ? crossBy(solve.cross) : undefined
   return (
-    <li className={best ? 'best' : undefined}>
+    <li data-new={fresh || undefined} className={best ? 'best' : undefined}>
       <Press className="open" onClick={() => open({ kind: 'solve', id: solve.id })}>
         <span className="n">{n}</span>
         <b>{shown(solve)}</b>
@@ -58,10 +58,11 @@ export function Solves({ few, places }: { few?: boolean; places?: number[] | nul
   useSkip((s) => s.version)
   const cross = useSkip((s) => s.options.cross && !s.training)
   const now = line(), { solves } = now, best = now.best(1)?.end, count = places ? places.length : few ? Math.min(FEW, solves.length) : solves.length
+  const made = useSkip((s) => s.result?.id)
   const { list, first, last, tall } = useSight(count), rows = []
   for (let i = few ? 0 : first; i < (few ? count : Math.min(last, count)); i++) {
     const at = places ? places[i] : solves.length - 1 - i, solve = solves[at]
-    if (solve) rows.push(<Row key={solve.id} solve={solve} n={at + 1} best={at === best} cross={cross} />)
+    if (solve) rows.push(<Row key={solve.id} solve={solve} n={at + 1} best={at === best} cross={cross} fresh={solve.id === made} />)
   }
   return <div className="list"><ol ref={list} style={{ '--digits': String(solves.length).length, ...(!few && { height: count * tall, paddingTop: first * tall }) }}>{rows}</ol></div>
 }

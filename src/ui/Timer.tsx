@@ -219,7 +219,7 @@ export function Timer({ shape, size }: { shape: Shape; size: string }) {
     <section className="timer" aria-label="Timer">
       <div className="stage" ref={stage}>
         <div className="scramble">
-          <p className={long ? 'long' : undefined}>{scramble ? <Scramble text={scramble.scr} /> : <span className="quiet">Mixing {s.training ? 'a case' : eventBy(event).name}…</span>}</p>
+          <p className={long ? 'long' : undefined} key={scramble?.scr}>{scramble ? <Scramble text={scramble.scr} /> : <span className="quiet">Mixing {s.training ? 'a case' : eventBy(event).name}…</span>}</p>
           <div className="steps">
             <Press className="tool" aria-label="Previous scramble" onClick={() => step(-1)}><I n="prev" /></Press>
             <Press className="tool" aria-label="Skip this scramble" onClick={() => step(1)}><span>Skip</span><I n="next" /></Press>
