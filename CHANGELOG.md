@@ -1,0 +1,23 @@
+# Changelog
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2027-01-01
+
+The first release.
+
+### Added
+
+- A timer for every WCA event and FTO, with scrambles and a picture of each. Start with space, a touch, two hands, or the mouse if you turn that on
+- Layouts for a full screen, half a screen, a narrow window beside a video, phones and tablets, upright or on their side
+- Training sets: every scramble ends in one of the PLL, OLL or F2L cases you picked
+- Speed check, which finds the algorithms that cost you most in real solves
+- Averages from ao5 to ao100, bests, a graph, and averages for each cross colour
+- Copy a scramble, a time, or an average with its scrambles
+- Show or hide each part of the timer page, or press `\` for only the scramble and the time
+- Search for everything, a key for almost everything, and undo
+- Bring in csTimer solves, and save files for Skip or csTimer
+- An optional account, by email or Google, that syncs between devices
+- Works without a connection, and installs as an app
+
+[1.0.0]: https://github.com/Melkoh02/skip/releases/tag/v1.0.0
