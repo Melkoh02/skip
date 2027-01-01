@@ -238,14 +238,15 @@ function content(sheet: Exclude<Sheet, { kind: 'net' }>): { title: string; body:
 export function Sheets() {
   const sheets = useSkip((s) => s.sheets)
   useSkip((s) => s.version)
-  const sheet = sheets.at(-1)
+  const sheet = sheets.at(-1), deep = sheets.length, [was, setWas] = useState({ deep, way: '' })
+  if (deep !== was.deep) setWas({ deep, way: !deep || !was.deep ? '' : deep > was.deep ? 'on' : 'back' })
   if (!sheet) return null
   if (sheet.kind === 'net') return <Large />
   const { title, body, wide, tools } = content(sheet)
   return (
     <Dialog name={wide ? 'sheet wider' : 'sheet'} label={title} close={close}>
       <header>{sheets.length > 1 && <Press className="tool" aria-label="Back" onClick={back}><I n="prev" /></Press>}<h2>{title}</h2>{tools}<Press className="tool" aria-label="Close" onClick={close}><I n="x" /></Press></header>
-      <div className="in" key={`${sheets.length} ${sheet.kind}`}>{body}</div>
+      <div className="in" data-way={was.way || undefined} key={`${sheets.length} ${sheet.kind}`}>{body}</div>
     </Dialog>
   )
 }

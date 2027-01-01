@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useLeaving } from './leave'
 
 /** Something that has to be answered or closed first. The browser keeps the focus inside. */
 export function Dialog({ name, label, close, children }: { name: string; label: string; close: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null), outside = useRef(false)
+  useLeaving(box)
   useEffect(() => {
     const dialog = box.current!
     dialog.showModal()
