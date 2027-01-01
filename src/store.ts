@@ -9,6 +9,8 @@ import type { Part } from './parts'
 export type Options = {
   inspect: 'off' | 'on' | 'voice'
   cross: boolean
+  /** The cross colour a new solve gets by itself, or nothing. */
+  crossUsual: string
   /** Milliseconds to hold before it is ready. */
   hold: number
   live: 'hundredths' | 'seconds' | 'hidden'
@@ -18,7 +20,7 @@ export type Options = {
   /** Whether the question about cross colours was asked. */
   crossAsked: boolean
 }
-export const USUAL: Options = { inspect: 'off', cross: false, hold: 300, live: 'hundredths', mouse: false, order: 'even', crossAsked: false }
+export const USUAL: Options = { inspect: 'off', cross: false, crossUsual: 'w', hold: 300, live: 'hundredths', mouse: false, order: 'even', crossAsked: false }
 
 export type Page = 'timer' | 'times' | 'algs'
 /** Cases to train: a kept set, or just a list for now. */

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { addToTraining, go, mark, remove, setCross, setOption, setSession, step } from '../actions'
+import { addToTraining, go, mark, remove, setCross, setOption, setSession, step, trackCross } from '../actions'
 import { algOf, caseTimes, infoOf } from '../cases'
 import { face, isQuiet, letGo, press, release, stop, useClock } from '../clock'
 import { caseBy, casesOf } from '../cube/cases'
@@ -73,7 +73,7 @@ function Say({ solve, scramble }: { solve?: Solve; scramble: { c?: string } | nu
     return say(
       <>
         <Skip colour="var(--green)" /><span>More than one cross colour?</span>
-        <Press className="tool" onClick={() => { setOption('cross', true); notify(touch ? 'Tap the colour you started on, under the time' : 'Stop with its letter (W Y R O B G), or click it under the time') }}><b>Keep track of it</b></Press>
+        <Press className="tool" onClick={() => trackCross(touch)}><b>Keep track of it</b></Press>
         <Press className="tool quiet" onClick={() => setOption('crossAsked', true)}>No</Press>
       </>,
     )
