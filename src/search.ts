@@ -56,7 +56,7 @@ function everything(): Hit[] {
     { name: 'Undo', words: '', icon: 'again', keys: 'Ctrl Z', go: undo }, { name: 'Delete the last solve', words: 'remove', icon: 'bin', keys: '⌫', go: () => remove() },
     { name: 'Settings', words: 'options preferences hold', icon: 'gear', keys: 'S', go: () => open({ kind: 'settings' }) }, { name: 'Shortcuts', words: 'keys keyboard help', icon: 'keys', keys: '?', go: () => open({ kind: 'keys' }) },
     { name: 'Account', words: 'sign in sync devices login', icon: 'you', go: () => open({ kind: 'you' }) },
-    { name: 'Bring in csTimer solves', words: 'import cstimer restore open backup', icon: 'file', go: pickFile }, { name: 'Save a copy of everything', words: 'export backup', icon: 'file', go: saveCopy },
+    { name: 'Bring in your solves', words: 'import cstimer solvearena restore open backup', icon: 'file', go: pickFile }, { name: 'Save a copy of everything', words: 'export backup', icon: 'file', go: saveCopy },
     ...(canStayOnTop ? [{ name: 'Keep on top', words: 'small window float pip picture', icon: 'pin', more: 'A small timer over your video', go: () => void stayOnTop() } satisfies Hit] : []),
   ]
 }
@@ -71,7 +71,7 @@ function suggestions(): Hit[] {
   const set = s.sets.find((one) => one.id === s.training?.id) ?? s.sets[0]
   return [
     last && { name: last.p === '+2' ? 'Take the +2 off' : 'Make the last solve +2', icon: 'timer' as const, answer: shown(last), keys: '2', go: () => mark('+2', last) },
-    set && by(set.name), last && by('ao100'), by(s.event === '333' ? '4×4' : '3×3'), by('Speed check'), !s.options.cross && by('Cross colour'), !last && by('Bring in csTimer solves'),
+    set && by(set.name), last && by('ao100'), by(s.event === '333' ? '4×4' : '3×3'), by('Speed check'), !s.options.cross && by('Cross colour'), !last && by('Bring in your solves'),
   ].filter((hit) => !!hit)
 }
 

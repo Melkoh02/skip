@@ -1,10 +1,10 @@
-/* Reads files: csTimer's, and Skip's own copies. Nothing is added until someone says so. */
+/* Reads files: csTimer's, SolveArena's, and Skip's own copies. Nothing is added until someone says so. */
 import { cleanItem, cleanSolve } from './clean'
 import { eventBy, eventOf, FIRST_NAME, isEvent } from './events'
 import { KINDS, type Change, type Kind, type Session, type Solve } from './types'
 
 export type Group = { session: string; name: string; /** Not a session yet. */ isNew: boolean; solves: Solve[]; /** How many of them are here already, and left out. */ here: number }
-export type Incoming = { from: 'csTimer' | 'Skip'; groups: Group[]; /** What else a Skip copy has that isn't here. */ items: Change[] }
+export type Incoming = { from: 'csTimer' | 'SolveArena' | 'Skip'; groups: Group[]; /** What else a Skip copy has that isn't here. */ items: Change[] }
 /** What is here already. */
 export type Here = { sessions: Session[]; solves: Solve[]; hasItem: (kind: Kind, id: string) => boolean }
 
@@ -61,6 +61,26 @@ function fromCsTimer(raw: Record<string, unknown>, here: Here): Incoming {
   return { from: 'csTimer', groups, items: [] }
 }
 
+/** SolveArena has no sessions and no file of everything: this is the list it keeps in the browser. */
+function fromSolveArena(rows: Record<string, unknown>[], here: Here): Incoming {
+  const marks = new Set(here.solves.map(mark)), ids = new Set(here.solves.map(({ id }) => id)), groups = new Map<string, Group>()
+  for (const { id, time, penalty, scramble, event, date, crossColor } of rows) {
+    if (typeof event !== 'string' || !isEvent(event)) continue
+    const known = here.sessions.find((one) => one.event === event && one.name === 'SolveArena'), session = known?.id ?? `${event}:solvearena`
+    const scr = typeof scramble === 'string' && !scramble.startsWith('Error') ? scramble.trim() : ''
+    const solve = cleanSolve({ id: `sa${hash(`${id}|${date}|${time}`)}`, s: session, at: date, ms: time, p: penalty === 'DNF' ? 'dnf' : penalty === '+2' ? '+2' : '', scr, t: date, ...(event.startsWith('333') && { cross: crossColor }) })
+    if (!solve) continue
+    let group = groups.get(session)
+    if (!group) groups.set(session, group = { session, name: 'SolveArena', isNew: !known, solves: [], here: 0 })
+    if (marks.has(mark(solve)) || ids.has(solve.id)) { group.here++; continue }
+    ids.add(solve.id)
+    group.solves.push(solve)
+  }
+  if (!groups.size) throw new Error('There are no solves in that file.')
+  for (const { solves } of groups.values()) solves.sort((a, b) => a.at - b.at)
+  return { from: 'SolveArena', groups: [...groups.values()], items: [] }
+}
+
 function fromCopy(raw: Record<string, unknown>, here: Here): Incoming {
   if (typeof raw.format === 'number' && raw.format > FORMAT) throw new Error('That copy comes from a newer Skip. Reload this page and try again.')
   const ids = new Set(here.solves.map(({ id }) => id)), groups = new Map<string, Group>(), items: Change[] = []
@@ -85,10 +105,11 @@ function fromCopy(raw: Record<string, unknown>, here: Here): Incoming {
 /** Says in plain words why, when it can't be read. */
 export function readFile(text: string, here: Here): Incoming {
   let raw: Record<string, unknown>
-  try { raw = JSON.parse(text) } catch { throw new Error('That file isn’t from csTimer or Skip.') }
+  try { raw = JSON.parse(text) } catch { throw new Error('That file isn’t from csTimer, SolveArena or Skip.') }
+  if (Array.isArray(raw) && raw.some((one) => one && typeof one === 'object' && 'time' in one && 'event' in one)) return fromSolveArena(raw.filter((one) => one && typeof one === 'object'), here)
   if (raw?.app === 'skip') return fromCopy(raw, here)
   if (raw && typeof raw === 'object' && Object.keys(raw).some((key) => /^session\d+$/.test(key))) return fromCsTimer(raw, here)
-  throw new Error('That file isn’t from csTimer or Skip.')
+  throw new Error('That file isn’t from csTimer, SolveArena or Skip.')
 }
 
 export const eventNameOf = (session: string) => (session.startsWith('train:') ? 'Training' : eventBy(eventOf(session)).name)
