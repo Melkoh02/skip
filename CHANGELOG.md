@@ -2,6 +2,28 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2027-01-01
+
+### Added
+
+- Standard deviation, median, middle half, +2 and DNF rates, and time spent solving on the Times page
+- How often you're under each time
+- How much you solve, and how fast, per day, week, month or year
+- Your last 1,000 solves, beside the last 50, the last 100 and all of them
+- The standard deviation of an average, when you open it
+
+### Changed
+
+- Cross colour bars show how often you use each colour, with its mean beside it
+- Cross colours are compared with the solves around them in your most used colour, and what can still be chance is grey
+- The graph of a long history shows the middle of each group of solves and where half of them lie
+- The choice of how many solves to show applies to every graph on the page
+
+### Fixed
+
+- Cross colour bars all looked about the same length
+- The graph was titled "Getting faster", also when you weren't
+
 ## [1.3.0] - 2027-01-01
 
 ### Added
@@ -89,6 +111,7 @@ The first release.
 - An optional account, by email or Google, that syncs between devices
 - Works without a connection, and installs as an app
 
+[1.4.0]: https://github.com/Melkoh02/skip/releases/tag/v1.4.0
 [1.3.0]: https://github.com/Melkoh02/skip/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Melkoh02/skip/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Melkoh02/skip/releases/tag/v1.1.0
