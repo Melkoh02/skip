@@ -550,6 +550,14 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 }
 
 /* ---- The bar ---- */
+.large { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: none; outline: 0; }
+.large::backdrop { background: #111111f7; }
+.large[open] { animation: grow .28s var(--spring); }
+.large button { width: 100%; height: 100%; display: grid; place-items: center; cursor: zoom-out; }
+.large .drawn { display: grid; place-items: center; }
+.large .net { width: min(94vw, 1000px); height: auto; max-height: 86dvh; }
+.netbox button { cursor: zoom-in; }
+@keyframes grow { from { opacity: 0; scale: .8; } }
 .bar { margin: 9vh auto auto; width: min(620px, calc(100vw - 24px)); border-radius: 16px; box-shadow: 0 24px 80px #000c; overflow: hidden; }
 .bar[open] { animation: drop .26s var(--spring); }
 @keyframes drop { from { translate: 0 -14px; opacity: 0; } }
