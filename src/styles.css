@@ -81,6 +81,11 @@ main > section { grid-area: 1 / 1; }
 .scramble .row span, .solve .row span { white-space: nowrap; }
 .steps { user-select: none; -webkit-user-select: none; display: flex; align-items: center; gap: 2px; color: var(--quiet); }
 .steps .tool { color: var(--quiet); }
+/* Both arrows stand 14px from the word. */
+.app:not([data-shape=flat]) .steps { gap: 0; }
+.app:not([data-shape=flat]) .steps .tool:nth-child(1) { min-width: 0; padding: 0 8px; position: relative; }
+.app:not([data-shape=flat]) .steps .tool:nth-child(1)::after { content: ''; position: absolute; inset: 0 0 0 -12px; }
+.app:not([data-shape=flat]) .steps .tool:nth-child(2) { gap: 14px; padding: 0 8px 0 6px; }
 .clock { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); justify-items: center; pointer-events: none; }
 .time { grid-row: 2; display: block; font-size: min(calc(150cqw / var(--n, 5)), 38cqh, 340px); line-height: .95; font-weight: 640; letter-spacing: -.035em; font-feature-settings: 'tnum'; transition: scale .25s var(--spring), color .15s; }
 .time.word { font-weight: 640; letter-spacing: -.02em; }
@@ -643,7 +648,10 @@ dialog:focus-visible { outline: 0; }
 /* Only the scramble and the time. */
 .app.app[data-bare] { grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "main"; }
 [data-bare] :is(.brand, .places, .tools, .steps), [data-bare][data-hands=two] .stage::before, [data-bare][data-hands=two] .stage::after { display: none !important; }
-[data-shape=flat][data-bare] .scramble { padding-inline: 60px; }
+.app.app[data-bare] .scramble { padding-top: 52px; }
+.app.app[data-bare][data-big=true] .scramble { padding-top: 96px; }
+.app.app[data-bare][data-shape=phone] .scramble { padding-top: 32px; }
+.app.app[data-bare][data-shape=flat] .scramble { padding: 24px 60px 0; }
 [data-shape=flat][data-bare] .clock { grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); }
 .unbare { position: absolute; z-index: 2; right: 8px; bottom: 8px; color: #6f6f6f; transition: opacity .22s; }
 :is([data-phase=holding], [data-phase=ready], [data-phase=solving]) .unbare { opacity: 0; pointer-events: none; }
