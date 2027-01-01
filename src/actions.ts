@@ -3,7 +3,7 @@ import { caseBy, casesOf } from './cube/cases'
 import { infoOf } from './cases'
 import { keep, now } from './keep'
 import { shown, worth } from './model/averages'
-import { eventOf, FIRST_NAME } from './model/events'
+import { crossBy, eventOf, FIRST_NAME } from './model/events'
 import { newId, type Change, type Penalty, type SetName, type Solve, type TrainingSet } from './model/types'
 import { insert, step } from './scramble/queue'
 import { back, book, close, fresh, get, line, lineId, notify, pickOf, set, type Options, type Page, type Pick } from './store'
@@ -39,7 +39,10 @@ export function addSolve(ms: number, p: Penalty, from: { scr: string; c?: string
   const before = { one: list.best(1)?.value ?? null, five: list.best(5)?.value ?? null, last: last ? worth(last) : null }
   const solve: Solve = { id: newId(), s: lineId(), at: time, ms, p, scr: from?.scr ?? '', t: time }
   if (from?.c) solve.c = from.c
+  const { cross: tracked, crossUsual } = get().options
+  // Only where there is a cross to choose.
   if (cross) solve.cross = cross
+  else if (tracked && crossBy(crossUsual) && !get().training && eventOf(solve.s).startsWith('333')) solve.cross = crossUsual
   set({ result: { id: solve.id, ...before } })
   write([solve])
   remember(() => { const here = book().get(solve.id); if (here) write([version(here, { gone: true })]); set({ result: null }) })
@@ -94,6 +97,12 @@ export { step }
 export function setOption<K extends keyof Options>(id: K, value: Options[K]) {
   const more: Change[] = id === 'cross' ? [{ kind: 'options', id: 'crossAsked', item: { id: 'crossAsked', value: true } }] : []
   keep([{ kind: 'options', id, item: { id, value } }, ...more])
+}
+
+export function trackCross(touch: boolean) {
+  setOption('cross', true)
+  const usual = crossBy(get().options.crossUsual)?.name.toLowerCase()
+  notify(`${usual ? `New solves are ${usual} now. For another colour` : 'Now'} ${touch ? 'tap it under the time' : 'stop with its letter (W Y R O B G)'}`)
 }
 
 /* ---- Sessions ---- */

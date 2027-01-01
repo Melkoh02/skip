@@ -6,7 +6,7 @@ import { moves, solvesCase } from '../cube/cube'
 import { Net } from '../cube/Net'
 import { canStayOnTop, host, isTouch, shapeOf, stayOnTop } from '../host'
 import { install, useInstall } from '../install'
-import { CROSS, EVENTS, eventBy, eventOf } from '../model/events'
+import { CROSS, crossBy, EVENTS, eventBy, eventOf } from '../model/events'
 import { eventNameOf, type Incoming } from '../model/files'
 import { ALL_PARTS, fits, flipBare, flipPart, PARTS } from '../parts'
 import { back, close, eventNow, fresh, get, line, nameOf, open, pickOf, sessionsOf, set, useSkip, type Sheet } from '../store'
@@ -111,12 +111,21 @@ function Add() {
 /* ---- Settings ---- */
 const Setting = ({ name, more, children }: { name: string; more?: ReactNode; children: ReactNode }) => <div className="setrow"><span>{name}{more && <small>{more}</small>}</span>{children}</div>
 const Dots = () => <span className="dots">{CROSS.map(({ key, paint }) => <i key={key} style={{ '--c': paint }} />)}</span>
+function UsualCross() {
+  const usual = useSkip((s) => s.options.crossUsual), name = crossBy(usual)?.name
+  return (
+    <Setting name="Usual cross" more={name ? `New solves are ${name.toLowerCase()} unless you say otherwise. Press it again for none.` : 'New solves have no colour until you pick one'}>
+      <div className="colours" role="group" aria-label="Usual cross">{CROSS.map(({ key, name, paint }) => <Press key={key} className="cross" style={{ '--c': paint }} aria-label={name} title={name} aria-pressed={key === usual} onClick={() => setOption('crossUsual', key === usual ? '' : key)}><i /></Press>)}</div>
+    </Setting>
+  )
+}
 function Settings() {
   const o = useSkip((s) => s.options), hands = useSkip((s) => s.hands), hide = useSkip((s) => s.hide), training = useSkip((s) => !!s.training), touch = isTouch(), shape = shapeOf(host().innerWidth, host().innerHeight, touch)
   return (
     <>
       <Setting name="Inspection" more="15 seconds, with calls at 8 and 12"><Seg label="Inspection" value={o.inspect} list={[['off', 'Off'], ['on', 'On'], ['voice', 'With voice']]} onPick={(value) => setOption('inspect', value)} /></Setting>
-      <Setting name="Cross colour" more={<>{touch ? 'Tap the colour you started on after each solve' : 'Stop with W Y R O B G, or click the colour after a solve'}<Dots /></>}><Switch label="Cross colour" on={o.cross} onFlip={() => setOption('cross', !o.cross)} /></Setting>
+      <Setting name="Cross colour" more={<>{touch ? 'Tap the colour after a solve to change it' : 'Stop with W Y R O B G, or click the colour after a solve'}<Dots /></>}><Switch label="Cross colour" on={o.cross} onFlip={() => setOption('cross', !o.cross)} /></Setting>
+      {o.cross && <UsualCross />}
       <Setting name="Start with" more="Both hands works like a stackmat, for a phone or tablet on a table. Only on this device."><Seg label="Start with" value={hands} list={[['one', 'One touch'], ['two', 'Both hands']]} onPick={(value) => set({ hands: value })} /></Setting>
       <Setting name="Start with the mouse" more="Hold the button on the timer, like a finger"><Switch label="Start with the mouse" on={o.mouse} onFlip={() => setOption('mouse', !o.mouse)} /></Setting>
       <Setting name="Hold for"><Seg label="Hold for" value={o.hold} list={[[0, 'No wait'], [300, '0.3 s'], [550, '0.55 s']]} onPick={(value) => setOption('hold', value)} /></Setting>
@@ -143,6 +152,7 @@ function Keys() {
     <>
       <ul className="keylist">{KEYS.map(([name, keys]) => <li key={name}><span>{name}</span>{keys.map((key) => <kbd key={key}>{key}</kbd>)}</li>)}</ul>
       <Setting name="Cross colour" more={<>Stop with the first letter of your cross instead of space<Dots /></>}><Switch label="Cross colour" on={on} onFlip={() => setOption('cross', !on)} /></Setting>
+      {on && <UsualCross />}
     </>
   )
 }

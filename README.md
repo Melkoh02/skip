@@ -14,7 +14,7 @@ Part of a family with [Snip](https://snip.melkoh.dev), [Snap](https://snap.melko
 - **Training sets**: pick the PLL, OLL or F2L cases you know, and every scramble ends in one of them. Each comes up once before any comes back, or your slowest come up more often. Learn a new one and add it with one tap.
 - **Speed check**: time each algorithm five in a row, and see which cases cost you most in real solves, counted by how often they come up.
 - **Times**: ao5 to ao100, your best and your mean, a graph, how your times spread, and your average for each cross colour. Any average or solve opens to show what is in it. The list scrolls straight to any solve, sorts by date or time, and finds solves by time (`12.3`, `<10`), number (`#100`), day (`aug 2026`), penalty, comment, case, cross colour or moves of the scramble.
-- **Cross colour**: turn it on and stop the timer with W, Y, R, O, B or G instead of space.
+- **Cross colour**: turn it on and stop the timer with W, Y, R, O, B or G instead of space. Every other solve gets your usual colour, which is white until you change it in the settings.
 - **Search** with `/`: a case, an event, an average, a setting, a time to add by hand, an algorithm to find out what it solves, or any solve of this session.
 - **Scramble picture**: tap it to see it large.
 - **Files**: bring in csTimer or [SolveArena](https://solvearena.net) solves, save a copy of everything, or save a file csTimer can open.
