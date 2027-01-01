@@ -353,10 +353,25 @@ main > section { grid-area: 1 / 1; }
 .graphs header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; min-height: 36px; }
 .chart { width: 100%; height: clamp(200px, 36vh, 420px); display: block; overflow: visible; touch-action: pan-y; }
 .chart text { fill: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
-.bars { display: grid; gap: 7px; }
-.bars li { display: grid; grid-template-columns: 62px minmax(0, 1fr) 88px; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.graphs header small { color: var(--quiet); font-size: 14px; }
+.graphs > :last-child:nth-child(even) { grid-column: 1 / -1; }
+.graphs header + p { margin: -6px 0 12px; }
+.graphs p b { color: var(--ink); }
+.graphs .note { margin-top: 12px; font-size: 14px; line-height: 1.45; }
+.numbers { display: grid; gap: 2px; margin: 0; }
+.numbers div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 5px 0; }
+.numbers small { display: block; color: var(--quiet); font-size: 14px; line-height: 1.35; }
+.numbers dd { flex: none; margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* As wide as the longest in each column, and the bar takes the rest. */
+.bars { display: grid; gap: 7px 12px; }
+.bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-variant-numeric: tabular-nums; }
+.bars .head { color: var(--quiet); font-size: 14px; }
+.bars .of { background: linear-gradient(90deg, #6b6b6b var(--w), #262626 var(--w)); width: 100%; }
+.bars .sure { color: var(--ink); font-weight: 600; }
 .bars i { display: block; height: 20px; border-radius: 5px; background: var(--c, #6b6b6b); width: var(--w); min-width: 3px; transition: width .5s var(--out); }
-.bars span:last-child { text-align: right; color: var(--quiet); white-space: nowrap; }
+.bars span { white-space: nowrap; }
+.bars i ~ span, .bars .head span ~ span { text-align: right; }
+.bars i ~ span:not(.sure) { color: var(--quiet); }
 .bars .faint i { opacity: .28; }
 .offer { margin-top: 14px; display: flex; align-items: center; gap: 12px; }
 .offer p { flex: 1; color: #d0d0d0; }
