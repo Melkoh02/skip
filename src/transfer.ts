@@ -54,5 +54,6 @@ export function bringIn({ items }: Incoming, groups: Group[]) {
   if (solves.length) write(solves)
   const most = [...groups].sort((a, b) => b.solves.length - a.solves.length)[0]
   set({ sheets: [], page: 'times', training: null, result: null, ...(most && !most.session.startsWith('train:') && { event: eventOf(most.session), session: most.session }) })
-  notify(solves.length ? `${solves.length.toLocaleString('en')} ${solves.length === 1 ? 'solve' : 'solves'} added` : 'Added what was missing')
+  const places = new Set(groups.map(({ session }) => session)), where = places.size === 1 && !most.session.startsWith('train:') ? ` to ${eventBy(eventOf(most.session)).name}, ${nameOf(most.session)}` : ''
+  notify(solves.length ? `${solves.length.toLocaleString('en')} ${solves.length === 1 ? 'solve' : 'solves'} added${where}` : 'Added what was missing')
 }
