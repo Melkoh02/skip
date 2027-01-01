@@ -2,6 +2,13 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2027-01-01
+
+### Fixed
+
+- On a slow start, Skip could say it was open in another window when it wasn't
+- "Use it here" could fail, with the other window taking the timer straight back
+
 ## [1.0.1] - 2027-01-01
 
 ### Fixed
@@ -26,5 +33,6 @@ The first release.
 - An optional account, by email or Google, that syncs between devices
 - Works without a connection, and installs as an app
 
+[1.0.2]: https://github.com/Melkoh02/skip/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Melkoh02/skip/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Melkoh02/skip/releases/tag/v1.0.0
