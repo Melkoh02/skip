@@ -145,7 +145,7 @@ function Rail({ shape }: { shape: Shape }) {
       {parts.includes('set') && <TrainingSet />}
       {parts.includes('avg') && <Table />}
       {parts.includes('list') && <Solves />}
-      {parts.includes('net') && <div className="netbox"><Net event={event} scramble={scramble?.scr ?? ''} /></div>}
+      {parts.includes('net') && <div className="netbox"><Press aria-label="See the scramble larger" disabled={!scramble} onClick={() => open({ kind: 'net' })}><Net event={event} scramble={scramble?.scr ?? ''} /></Press></div>}
     </aside>
   )
 }

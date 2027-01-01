@@ -3,12 +3,13 @@ import { addSession, addToTraining, pickedFor, removeSession, removeSet, renameS
 import { algOf, caseTimes, infoOf, speedOf, STATES } from '../cases'
 import { caseBy, casesOf } from '../cube/cases'
 import { moves, solvesCase } from '../cube/cube'
+import { Net } from '../cube/Net'
 import { canStayOnTop, host, isTouch, shapeOf, stayOnTop } from '../host'
 import { install, useInstall } from '../install'
 import { CROSS, EVENTS, eventBy, eventOf } from '../model/events'
 import { eventNameOf, type Incoming } from '../model/files'
 import { ALL_PARTS, fits, flipBare, flipPart, PARTS } from '../parts'
-import { back, close, fresh, get, line, nameOf, open, pickOf, sessionsOf, set, useSkip, type Sheet } from '../store'
+import { back, close, eventNow, fresh, get, line, nameOf, open, pickOf, sessionsOf, set, useSkip, type Sheet } from '../store'
 import { useAccount } from '../sync/account'
 import { canSignIn } from '../sync/config'
 import { bringIn, pickFile, saveCopy, saveForCsTimer } from '../transfer'
@@ -195,7 +196,13 @@ function Import({ found }: { found: Incoming }) {
   )
 }
 
-function content(sheet: Sheet): { title: string; body: ReactNode; wide?: boolean; tools?: ReactNode } {
+/** As large as the window allows. A tap anywhere closes it. */
+function Large() {
+  const { scramble } = useSkip(), event = useSkip(eventNow)
+  return <Dialog name="large" label="The scramble" close={close}><Press aria-label="Close" onClick={close}><Net event={event} scramble={scramble?.scr ?? ''} /></Press></Dialog>
+}
+
+function content(sheet: Exclude<Sheet, { kind: 'net' }>): { title: string; body: ReactNode; wide?: boolean; tools?: ReactNode } {
   const s = get()
   switch (sheet.kind) {
     case 'what': return { title: 'What are you solving?', body: <What />, wide: true }
@@ -221,6 +228,7 @@ export function Sheets() {
   useSkip((s) => s.version)
   const sheet = sheets.at(-1)
   if (!sheet) return null
+  if (sheet.kind === 'net') return <Large />
   const { title, body, wide, tools } = content(sheet)
   return (
     <Dialog name={wide ? 'sheet wider' : 'sheet'} label={title} close={close}>

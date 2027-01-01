@@ -25,7 +25,7 @@ export type Page = 'timer' | 'times' | 'algs'
 export type Pick = { set: SetName; name: string; id?: string; ids: string[] }
 export type Sheet =
   | { kind: 'what' } | { kind: 'solve'; id: string } | { kind: 'average'; size: number; end: number } | { kind: 'case'; key: string; typed?: string } | { kind: 'add' }
-  | { kind: 'settings' } | { kind: 'you' } | { kind: 'account' } | { kind: 'keys' } | { kind: 'import'; found: Incoming }
+  | { kind: 'settings' } | { kind: 'you' } | { kind: 'account' } | { kind: 'keys' } | { kind: 'import'; found: Incoming } | { kind: 'net' }
   | { kind: 'session'; id: string } | { kind: 'set'; id: string }
   | { kind: 'name'; title: string; value: string; done: (name: string) => void }
 export type Check = { step: 'intro' | 'wait' | 'going' | 'result'; set: SetName; keys: string[]; at: number; got: { key: string; ms: number }[] }
