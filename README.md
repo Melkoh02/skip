@@ -13,7 +13,7 @@ Part of a family with [Snip](https://snip.melkoh.dev), [Snap](https://snap.melko
 - **Shows what you want**: turn each part of the timer page on or off, for each device on its own.
 - **Training sets**: pick the PLL, OLL or F2L cases you know, and every scramble ends in one of them. Each comes up once before any comes back, or your slowest come up more often. Learn a new one and add it with one tap.
 - **Speed check**: time each algorithm five in a row, and see which cases cost you most in real solves, counted by how often they come up.
-- **Times**: ao5 to ao100, your bests, a graph, how your times spread, and your average for each cross colour. Any average or solve opens to show what is in it.
+- **Times**: ao5 to ao100, your best and your mean, a graph, how your times spread, and your average for each cross colour. Any average or solve opens to show what is in it.
 - **Cross colour**: turn it on and stop the timer with W, Y, R, O, B or G instead of space.
 - **Search** with `/`: a case, an event, an average, a setting, a time to add by hand, or an algorithm to find out what it solves.
 - **Files**: bring in csTimer solves, save a copy of everything, or save a file csTimer can open.

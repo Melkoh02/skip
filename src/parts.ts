@@ -3,7 +3,7 @@ import type { Shape } from './host'
 import { get, line, notify, set, type State } from './store'
 
 export const PARTS = {
-  stats: 'Averages under the time',
+  stats: 'Best, mean and averages under the time',
   after: 'OK, +2 and DNF',
   say: 'Tips and news',
   avg: 'Table of averages',
