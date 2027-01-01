@@ -17,7 +17,7 @@ Part of a family with [Snip](https://snip.melkoh.dev), [Snap](https://snap.melko
 - **Cross colour**: turn it on and stop the timer with W, Y, R, O, B or G instead of space.
 - **Search** with `/`: a case, an event, an average, a setting, a time to add by hand, or an algorithm to find out what it solves.
 - **Scramble picture**: tap it to see it large.
-- **Files**: bring in csTimer solves, save a copy of everything, or save a file csTimer can open.
+- **Files**: bring in csTimer or [SolveArena](https://solvearena.net) solves, save a copy of everything, or save a file csTimer can open.
 
 Fewest moves and multi-blind have scrambles and a timer, but not their own way of scoring yet.
 

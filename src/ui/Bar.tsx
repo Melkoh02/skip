@@ -1,10 +1,24 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { trainOne } from '../actions'
 import { caseBy } from '../cube/cases'
 import { search, type Hit } from '../search'
 import { close, useSkip } from '../store'
 import { Dialog } from './Dialog'
 import { CasePicture, I, Press } from './pieces'
+
+/** On a phone: pull it down, or tap it. */
+function Handle() {
+  const from = useRef<number | null>(null)
+  const sheet = (e: PointerEvent<HTMLElement>) => e.currentTarget.closest('dialog')!
+  const end = (e: PointerEvent<HTMLElement>) => { from.current = null; sheet(e).style.translate = '' }
+  return (
+    <Press className="handle" aria-label="Close" onClick={close}
+      onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) }}
+      onPointerMove={(e) => { if (from.current !== null) sheet(e).style.translate = `0 ${Math.max(0, e.clientY - from.current)}px` }}
+      onPointerUp={(e) => { const far = from.current !== null && e.clientY - from.current > 50; if (far) close(); else end(e) }}
+      onPointerCancel={end}><i /></Press>
+  )
+}
 
 /** Everything, by typing. */
 export function Bar() {
@@ -39,6 +53,7 @@ export function Bar() {
         ))}
         {!hits.length && <li><p>Nothing by that name. Try “t perm”, “4x4”, “ao100” or “12.34”.</p></li>}
       </ul>
+      <Handle />
     </Dialog>
   )
 }

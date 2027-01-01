@@ -126,7 +126,7 @@ function Settings() {
         {touch && <Press className="soft" onClick={flipBare}><I n="eye" />Only the scramble and time</Press>}
       </div>
       {canStayOnTop && <Setting name="Keep on top" more="A small timer window that stays over your video"><Press className="soft" onClick={() => void stayOnTop()}><I n="pin" />Open</Press></Setting>}
-      <Setting name="Bring in solves" more="From csTimer, or a copy you saved here"><Press className="soft" onClick={pickFile}><I n="file" />Choose a file</Press></Setting>
+      <Setting name="Bring in solves" more="From csTimer or SolveArena, or a copy you saved here"><Press className="soft" onClick={pickFile}><I n="file" />Choose a file</Press></Setting>
       <Setting name="Save a copy" more="Everything in one file, or your solves in a file csTimer can open"><Press className="soft" onClick={saveCopy}><I n="save" />Everything</Press><Press className="soft" onClick={saveForCsTimer}>For csTimer</Press></Setting>
     </>
   )
@@ -162,7 +162,7 @@ function You() {
       <section className="rows">
         <Press onClick={() => open({ kind: 'settings' })}><I n="gear" /><span>Settings</span><kbd className="keys-only">S</kbd></Press>
         <Press className="keys-only" onClick={() => open({ kind: 'keys' })}><I n="keys" /><span>Shortcuts</span><kbd>?</kbd></Press>
-        <Press onClick={pickFile}><I n="file" /><span>Bring in csTimer solves</span></Press>
+        <Press onClick={pickFile}><I n="file" /><span>Bring in your solves</span></Press>
         {prompt && <Press onClick={() => void install()}><I n="save" /><span>Install Skip<small>Opens like an app, also without internet</small></span></Press>}
         {ON_IPHONE && !prompt && <li><I n="save" /><span>Install Skip<small>Press Share in Safari, then Add to Home Screen</small></span></li>}
       </section>

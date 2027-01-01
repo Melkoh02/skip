@@ -571,7 +571,13 @@ dialog::backdrop { background: #000a; animation: fade .2s; }
 .bar p { padding: 4px 20px 20px; color: var(--quiet); font-size: 15px; }
 [data-shape=phone] ~ .bar { margin: auto 0 0; width: 100vw; max-width: none; border-radius: 18px 18px 0 0; }
 [data-shape=phone] ~ .bar[open] { display: flex; flex-direction: column-reverse; animation: rise .3s var(--spring); }
-[data-shape=phone] ~ .bar ul { padding-top: 8px; display: flex; flex-direction: column-reverse; }
+/* Last in the page, so on top here. */
+.bar .handle { display: none; }
+[data-shape=phone] ~ .bar .handle { display: grid; place-items: center; height: 36px; flex: none; touch-action: none; }
+.bar .handle i { width: 44px; height: 5px; border-radius: 3px; background: #6a6a6a; }
+[data-shape=phone] ~ .bar form .tool { width: 44px; height: 44px; border-radius: 22px; background: #3a3a3a; }
+[data-shape=phone] ~ .bar form .tool .i { color: #fff; }
+[data-shape=phone] ~ .bar ul { display: flex; flex-direction: column-reverse; }
 [data-shape=flat] ~ .bar { margin-top: 8px; }
 [data-shape=flat] ~ .bar ul { max-height: 250px; }
 
