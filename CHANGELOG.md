@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2027-01-01
+
+### Added
+
+- Move all solves of a session into another one of the same event, from the "…" beside the sessions. Undo puts them back
+
 ## [1.2.0] - 2027-01-01
 
 ### Added
@@ -83,6 +89,7 @@ The first release.
 - An optional account, by email or Google, that syncs between devices
 - Works without a connection, and installs as an app
 
+[1.3.0]: https://github.com/Melkoh02/skip/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Melkoh02/skip/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Melkoh02/skip/releases/tag/v1.1.0
 [1.0.3]: https://github.com/Melkoh02/skip/releases/tag/v1.0.3
