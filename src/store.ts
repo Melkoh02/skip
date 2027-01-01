@@ -4,6 +4,7 @@ import { FIRST_NAME, eventOf } from './model/events'
 import type { CaseInfo, Session, SetName, TrainingSet } from './model/types'
 import { casesOf } from './cube/cases'
 import type { Incoming } from './model/files'
+import type { Part } from './parts'
 
 export type Options = {
   inspect: 'off' | 'on' | 'voice'
@@ -11,12 +12,13 @@ export type Options = {
   /** Milliseconds to hold before it is ready. */
   hold: number
   live: 'hundredths' | 'seconds' | 'hidden'
-  net: boolean
+  /** Whether a mouse starts and stops the timer, like a finger does. */
+  mouse: boolean
   order: 'even' | 'weak'
   /** Whether the question about cross colours was asked. */
   crossAsked: boolean
 }
-export const USUAL: Options = { inspect: 'off', cross: false, hold: 300, live: 'hundredths', net: true, order: 'even', crossAsked: false }
+export const USUAL: Options = { inspect: 'off', cross: false, hold: 300, live: 'hundredths', mouse: false, order: 'even', crossAsked: false }
 
 export type Page = 'timer' | 'times' | 'algs'
 /** Cases to train: a kept set, or just a list for now. */
@@ -29,7 +31,7 @@ export type Sheet =
 export type Check = { step: 'intro' | 'wait' | 'going' | 'result'; set: SetName; keys: string[]; at: number; got: { key: string; ms: number }[] }
 
 /** Kept on this device only. */
-export type Place = { page: Page; event: string; session: string; set: SetName; span: number; hands: 'one' | 'two'; backedUp: number }
+export type Place = { page: Page; event: string; session: string; set: SetName; span: number; hands: 'one' | 'two'; backedUp: number; /** Parts of the timer page that are off. */ hide: Part[] }
 export type State = Place & {
   ready: boolean
   trouble: string
@@ -54,20 +56,22 @@ export type State = Place & {
   check: Check | null
   toast: { text: string; name?: string; act?: () => void; n: number } | null
   focused: boolean
+  /** Only the scramble and the time. Not kept, so opening Skip again always brings the rest back. */
+  bare: boolean
 }
 
 const PLACE = 'skip-place'
-const START: Place = { page: 'timer', event: '333', session: '333', set: 'PLL', span: 100, hands: 'one', backedUp: 0 }
+const START: Place = { page: 'timer', event: '333', session: '333', set: 'PLL', span: 100, hands: 'one', backedUp: 0, hide: [] }
 function readPlace(): Place {
   try {
     const kept = JSON.parse(localStorage.getItem(PLACE) ?? '{}') as Partial<Place>
-    return { ...START, ...kept, page: 'timer', session: eventOf(kept.session ?? '') === kept.event ? kept.session! : kept.event ?? '333' }
+    return { ...START, ...kept, hide: Array.isArray(kept.hide) ? kept.hide : [], page: 'timer', session: eventOf(kept.session ?? '') === kept.event ? kept.session! : kept.event ?? '333' }
   } catch { return START }
 }
 
 export const useSkip = create<State>(() => ({
   ...readPlace(), ready: false, trouble: '', elsewhere: false, small: false, version: 0, sessions: [], sets: [], cases: {}, options: USUAL, training: null, picked: null,
-  result: null, peek: false, scramble: null, sheets: [], bar: null, check: null, toast: null, focused: true,
+  result: null, peek: false, scramble: null, sheets: [], bar: null, check: null, toast: null, focused: true, bare: false,
 }))
 export const get = useSkip.getState
 export const set = useSkip.setState

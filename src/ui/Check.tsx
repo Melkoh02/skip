@@ -75,5 +75,5 @@ export function Check() {
       </>
     )
   }
-  return <section className="check" aria-label="Speed check" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('button') && (check.step === 'wait' || check.step === 'going')) checkPress(e.timeStamp) }}>{body}</section>
+  return <section className="check" aria-label="Speed check" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('button') && (e.pointerType !== 'mouse' || s.options.mouse) && (check.step === 'wait' || check.step === 'going')) checkPress(e.timeStamp) }}>{body}</section>
 }

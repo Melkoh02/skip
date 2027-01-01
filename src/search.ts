@@ -1,12 +1,14 @@
 /* The bar: everything Skip can do or answer, and finding it from what someone types. */
 import { addSolve, go, mark, remove, setEvent, setOption, setSession, startCheck, step, train, undo, takeScramble } from './actions'
 import { algOf } from './cases'
+import { copyAverage, copyLast, copyScramble } from './copy'
 import { CASES } from './cube/cases'
 import { moves, solvesCase } from './cube/cube'
 import { canStayOnTop, stayOnTop } from './host'
 import { clip, rounded, shown } from './model/averages'
 import { get, line, notify, open, pickOf, sessionsOf } from './store'
 import { EVENTS } from './model/events'
+import { ALL_PARTS, flipBare, flipPart, PARTS } from './parts'
 import { passBy } from './scramble/queue'
 import { pickFile, saveCopy } from './transfer'
 import type { Icon } from './ui/pieces'
@@ -43,12 +45,16 @@ function everything(): Hit[] {
     { name: 'Best single', words: 'pb personal best record', icon: 'times', up: 1, answer: best ? clip(best.value) : '–', more: 'This session', go: () => { if (best) open({ kind: 'solve', id: now.solves[best.end].id }) } },
     flip('Inspection', '15 seconds', options.inspect !== 'off', () => setOption('inspect', options.inspect === 'off' ? 'on' : 'off')),
     flip('Cross colour', 'keys colors neutral cn white yellow', options.cross, () => setOption('cross', !options.cross)),
-    flip('Scramble picture', 'image draw net', options.net, () => setOption('net', !options.net)),
+    flip('Start with the mouse', 'click trigger', options.mouse, () => setOption('mouse', !options.mouse)),
+    ...ALL_PARTS.map((part) => flip(PARTS[part], `show hide screen ${part === 'net' ? 'image draw net' : part === 'list' ? 'history' : part === 'after' ? 'penalty buttons' : ''}`, !s.hide.includes(part), () => flipPart(part))),
+    { name: 'Hide everything', words: 'only timer focus zen ui interface bare', icon: 'eye', more: 'All but the scramble and the time', keys: '\\', go: flipBare },
+    { name: 'Copy the scramble', words: 'clipboard', icon: 'copy', go: copyScramble }, { name: 'Copy the last time', words: 'clipboard single solve', icon: 'copy', go: copyLast },
+    ...[3, 5, 12, 100].map((size): Hit => ({ name: `Copy ${size === 3 ? 'mo3' : `ao${size}`}`, words: 'clipboard average', icon: 'copy', answer: rounded(now.at(size)), go: () => copyAverage(size) })),
     { name: 'Speed check', words: 'calibrate attack time algorithms', icon: 'bolt', more: 'Find the cases that cost you most', go: () => startCheck() },
     { name: 'Times', words: 'statistics stats graph history', icon: 'times', keys: 'T', go: () => go('times') }, { name: 'Algorithms', words: 'algs cases', icon: 'algs', keys: 'A', go: () => go('algs') },
     { name: 'Skip this scramble', words: 'next scramble new', icon: 'next', keys: '→', go: () => { go('timer'); step(1) } },
     { name: 'Undo', words: '', icon: 'again', keys: 'Ctrl Z', go: undo }, { name: 'Delete the last solve', words: 'remove', icon: 'bin', keys: '⌫', go: () => remove() },
-    { name: 'Settings', words: 'options preferences hold', icon: 'gear', go: () => open({ kind: 'settings' }) }, { name: 'Shortcuts', words: 'keys keyboard help', icon: 'keys', keys: '?', go: () => open({ kind: 'keys' }) },
+    { name: 'Settings', words: 'options preferences hold', icon: 'gear', keys: 'S', go: () => open({ kind: 'settings' }) }, { name: 'Shortcuts', words: 'keys keyboard help', icon: 'keys', keys: '?', go: () => open({ kind: 'keys' }) },
     { name: 'Account', words: 'sign in sync devices login', icon: 'you', go: () => open({ kind: 'you' }) },
     { name: 'Bring in csTimer solves', words: 'import cstimer restore open backup', icon: 'file', go: pickFile }, { name: 'Save a copy of everything', words: 'export backup', icon: 'file', go: saveCopy },
     ...(canStayOnTop ? [{ name: 'Keep on top', words: 'small window float pip picture', icon: 'pin', more: 'A small timer over your video', go: () => void stayOnTop() } satisfies Hit] : []),

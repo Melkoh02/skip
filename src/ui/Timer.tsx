@@ -4,10 +4,12 @@ import { algOf, caseTimes, infoOf } from '../cases'
 import { face, isQuiet, letGo, press, release, stop, useClock } from '../clock'
 import { caseBy, casesOf } from '../cube/cases'
 import { Net } from '../cube/Net'
-import { host, isTouch, onHost } from '../host'
+import { copyScramble } from '../copy'
+import { host, isTouch, onHost, type Shape } from '../host'
 import { clip, rounded, shown, target, worth, mean } from '../model/averages'
 import { CROSS, eventBy } from '../model/events'
 import type { Case, Solve } from '../model/types'
+import { isShown, railParts } from '../parts'
 import { showAverage } from '../search'
 import { book, eventNow, fresh, get, line, notify, open, set, useSkip } from '../store'
 import { CasePicture, I, Moves, Press, Scramble, Skip } from './pieces'
@@ -49,6 +51,7 @@ function Say({ solve, scramble }: { solve?: Solve; scramble: { c?: string } | nu
   if (s.trouble) return say(<><Skip mood="sorry" /><span>{s.trouble}</span></>)
   if (!s.focused && !touch) return say(<><Skip mood="sleep" /><span>Click here first, then space works.</span></>)
   if (early) return say(<><Skip mood="sleep" /><span>Hold until it turns green, then let go.</span></>)
+  if (!isShown('say', s)) return null
   const key = scramble?.c
   if (!solve) {
     if (s.training && key) return say(s.peek ? <CaseLine one={caseBy(key)!} /> : <><span className="quiet">Which case is it?</span><Press className="tool" onClick={() => set({ peek: true })}><I n="eye" />Show me <kbd className="keys-only">H</kbd></Press></>)
@@ -123,13 +126,15 @@ function TrainingSet() {
   )
 }
 
-function Rail() {
-  const training = useSkip((s) => !!s.training), net = useSkip((s) => s.options.net), scramble = useSkip((s) => s.scramble), event = useSkip(eventNow)
+function Rail({ shape }: { shape: Shape }) {
+  const parts = railParts(useSkip(), shape), training = useSkip((s) => !!s.training), scramble = useSkip((s) => s.scramble), event = useSkip(eventNow)
+  if (!parts.length) return null
   return (
-    <aside className={training ? 'rail train' : 'rail'} aria-label="This session">
-      {training ? <TrainingSet /> : <Table />}
-      <Solves />
-      {!training && net && <div className="netbox"><Net event={event} scramble={scramble?.scr ?? ''} /></div>}
+    <aside data-only={parts.length === 1 ? parts[0] : undefined} className={training ? 'rail train' : 'rail'} aria-label="This session">
+      {parts.includes('set') && <TrainingSet />}
+      {parts.includes('avg') && <Table />}
+      {parts.includes('list') && <Solves />}
+      {parts.includes('net') && <div className="netbox"><Net event={event} scramble={scramble?.scr ?? ''} /></div>}
     </aside>
   )
 }
@@ -142,10 +147,11 @@ function usePresses(stage: React.RefObject<HTMLDivElement | null>) {
     const phase = () => useClock.getState().phase
     where.addEventListener('pointerdown', (e) => {
       const s = get()
-      // While solving, anywhere stops it.
+      // While solving, anywhere stops it. The scramble is there to select and copy.
+      const on = e.target as HTMLElement, mouse = e.pointerType === 'mouse'
+      if (mouse && !s.options.mouse) return
       if (phase() === 'solving') { e.preventDefault(); return stop(e.timeStamp) }
-      const on = e.target as HTMLElement
-      if (s.page !== 'timer' || s.check || s.sheets.length || s.bar !== null || e.button || !stage.current?.contains(on) || on.closest('button')) return
+      if (s.page !== 'timer' || s.check || s.sheets.length || s.bar !== null || e.button || !stage.current?.contains(on) || on.closest('button, .scramble')) return
       fingers.add(e.pointerId)
       from = [e.clientX, e.clientY]
       if (s.hands === 'two' && fingers.size < 2 && e.pointerType === 'touch') return
@@ -165,12 +171,12 @@ function usePresses(stage: React.RefObject<HTMLDivElement | null>) {
       if (Math.abs(dx) > Math.abs(dy)) { step(dx < 0 ? 1 : -1); notify(dx < 0 ? 'Skipped' : 'Back one') }
       else if (line().solves.length) mark(dy < 0 ? '+2' : 'dnf')
     }, options)
-    where.addEventListener('contextmenu', (e) => { if (stage.current?.contains(e.target as Node)) e.preventDefault() }, options)
+    where.addEventListener('contextmenu', (e) => { const on = e.target as HTMLElement; if (stage.current?.contains(on) && !on.closest('.scramble')) e.preventDefault() }, options)
     return () => quit.abort()
   }), [stage])
 }
 
-export function Timer({ shape }: { shape: string }) {
+export function Timer({ shape, size }: { shape: Shape; size: string }) {
   const stage = useRef<HTMLDivElement>(null), time = useRef<HTMLOutputElement>(null), idle = useClock((s) => s.phase === 'idle')
   const s = useSkip(), now = line(s), event = eventNow(s), { scramble } = s
   const solve = s.result ? book().get(s.result.id) : undefined, rest = solve ?? (s.training ? undefined : now.solves.at(-1)), text = rest ? shown(rest) : '0.00'
@@ -184,7 +190,7 @@ export function Timer({ shape }: { shape: string }) {
     watch.observe(stage.current)
     void document.fonts?.ready.then(again)
     return () => watch.disconnect()
-  }, [scramble, shape, text])
+  }, [scramble, shape, size, text])
   const long = (scramble?.scr.split(/\s+/).length ?? 0) > 45
   return (
     <section className="timer" aria-label="Timer">
@@ -194,12 +200,13 @@ export function Timer({ shape }: { shape: string }) {
           <div className="steps">
             <Press className="tool" aria-label="Previous scramble" onClick={() => step(-1)}><I n="prev" /></Press>
             <Press className="tool" aria-label="Skip this scramble" onClick={() => step(1)}><span>Skip</span><I n="next" /></Press>
+            <Press className="tool" aria-label="Copy the scramble" title="Copy the scramble" disabled={!scramble} onClick={copyScramble}><I n="copy" /></Press>
           </div>
         </div>
         <div className="clock">
           <output className="time" ref={time} aria-live="off" />
           <div className="after">
-            {solve && (
+            {solve && isShown('after', s) && (
               <>
                 <Press aria-pressed={!solve.p} onClick={() => mark('', solve)}>OK</Press>
                 <Press aria-pressed={solve.p === '+2'} onClick={() => mark('+2', solve)}>+2</Press>
@@ -211,9 +218,9 @@ export function Timer({ shape }: { shape: string }) {
           </div>
           <Say solve={solve} scramble={scramble} />
         </div>
-        <Averages />
+        {isShown('stats', s) && <Averages />}
       </div>
-      <Rail />
+      <Rail shape={shape} />
     </section>
   )
 }
