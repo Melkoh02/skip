@@ -148,8 +148,11 @@ export const applyDocs = (docs: SyncDoc[], cursor?: number) =>
       }
       // At the very same moment, what the account has wins, so every device ends up with the same.
       if (row && (row.editedAt > doc.editedAt || (row.editedAt === doc.editedAt && text === doc.data))) {
+        if (!row.dirty) continue
         // Sent before, but the answer never came.
-        if (row.dirty && row.editedAt === doc.editedAt) { delete row.dirty; rows.put(row) }
+        if (row.editedAt === doc.editedAt) delete row.dirty
+        // Remembered, so correctFuture doesn't bring this edit back to before that version.
+        rows.put({ ...row, seen: saw(row.seen, doc.editedAt) })
         continue
       }
       rows.put({ id: doc.id, kind: doc.kind, item, editedAt: doc.editedAt, seen: saw(row?.seen, doc.editedAt) } satisfies Row)
@@ -159,10 +162,18 @@ export const applyDocs = (docs: SyncDoc[], cursor?: number) =>
     return changes
   })
 
-/** Edits made while this device's clock was ahead would win from everything. Bring them back to now. */
+/**
+ * Edits made while this device's clock was ahead would win from everything. Bring them back to now,
+ * but not to before a version they were made on top of: the account would refuse them. It never has
+ * versions from more than a day ahead.
+ */
 export const correctFuture = (serverNow: number) =>
   inOne('readwrite', async (rows) => {
-    for (const row of await got<Row[]>(rows.index('dirty').getAll())) if (row.editedAt > serverNow) rows.put({ ...row, editedAt: serverNow })
+    for (const row of await got<Row[]>(rows.index('dirty').getAll())) {
+      if (row.editedAt <= serverNow) continue
+      const before = (row.seen ?? []).filter((at) => at < row.editedAt && at < serverNow + 864e5)
+      rows.put({ ...row, editedAt: Math.max(serverNow, ...before.map((at) => at + 1)) })
+    }
   })
 
 /** Forgets the account but keeps the solves, as if they were made here. */
